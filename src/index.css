@@ -1,0 +1,42 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-masters-cream font-sans text-[#1A1A1A] antialiased;
+    font-size: 14px;
+  }
+
+  h1, h2, h3 {
+    @apply font-serif;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-white rounded-lg shadow-card;
+  }
+
+  .score-under {
+    @apply text-masters-green font-semibold;
+  }
+
+  .score-over {
+    @apply text-masters-red font-semibold;
+  }
+
+  .score-even {
+    @apply text-[#1A1A1A] font-semibold;
+  }
+}
+
+/* Subtle pulse animation for refresh indicator */
+@keyframes refresh-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.refreshing {
+  animation: refresh-pulse 1.2s ease-in-out infinite;
+}

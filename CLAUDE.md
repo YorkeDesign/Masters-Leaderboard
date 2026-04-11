@@ -1,0 +1,138 @@
+# Masters Tournament Live Leaderboard — CLAUDE.md
+
+## Project Overview
+
+A mobile-first live dashboard showing hole-by-hole cumulative scoring for the top 10 players at the Masters Tournament. The hero element is a smooth line chart showing score-to-par progression across 18 holes, with a supporting leaderboard table and biggest movers section.
+
+## Stack
+
+| Layer | Choice | Rationale |
+|-------|--------|-----------|
+| Frontend | React 18 + TypeScript + Vite | Fast dev experience, strong typing |
+| Charting | Recharts | React-native, lightweight, great line chart support |
+| Styling | TailwindCSS | Utility-first, easy responsive design |
+| Proxy | Express (dev) | Simple CORS proxy; swap to Cloudflare Worker for prod |
+| Data | Masters.com public JSON feeds | Free, real-time, no API key |
+
+## Data Pipeline Architecture
+
+```
+Masters.com feeds (masters.com/en_US/scores/feeds/2026/*)
+       │
+       │  (server-side fetch — avoids CORS)
+       ▼
+Express proxy (proxy/index.ts)
+  - GET /api/leaderboard  → combines scores.json + top-10 track data
+  - GET /api/health       → uptime check
+  - In-memory cache (15s TTL)
+       │
+       │  (single combined JSON)
+       ▼
+React frontend (src/)
+  - useLeaderboard hook (polls every 30s)
+  - normalizeLeaderboard() + normalizeTrackData()
+  - ScoreChart (Recharts LineChart)
+  - LeaderboardTable
+  - BiggestMovers
+```
+
+## Project Structure
+
+```
+Masters-Leaderboard/
+├── proxy/
+│   ├── index.ts          # Express CORS proxy
+│   └── tsconfig.json
+├── src/
+│   ├── types/
+│   │   └── masters.ts    # All TypeScript interfaces
+│   ├── config/
+│   │   └── api.ts        # Endpoints, intervals, mock flag
+│   ├── hooks/
+│   │   └── useLeaderboard.ts
+│   ├── utils/
+│   │   ├── normalize.ts  # Data normalization from Masters feed format
+│   │   └── format.ts     # Score display helpers (E, +3, -2, etc.)
+│   ├── data/
+│   │   └── mockData.ts   # Realistic mock tournament data
+│   ├── components/
+│   │   ├── Header.tsx
+│   │   ├── ScoreChart.tsx
+│   │   ├── LeaderboardTable.tsx
+│   │   ├── BiggestMovers.tsx
+│   │   └── TournamentOffline.tsx
+│   └── App.tsx
+├── docs/
+│   └── DATA-PIPELINE-RESEARCH.md
+├── CLAUDE.md
+├── README.md
+└── package.json
+```
+
+## Design System
+
+### Colors (Masters-inspired)
+```
+--masters-green:      #006747   (Augusta National green — primary)
+--masters-dark-green: #004D35   (dark variant for hover/focus)
+--masters-light-green:#E8F5E9   (backgrounds, subtle tints)
+--masters-gold:       #FFD700   (flag yellow, accents)
+--masters-cream:      #FDF8F0   (page background)
+--masters-red:        #C41E3A   (over par)
+--text-primary:       #1A1A1A
+--text-muted:         #6B7280
+```
+
+### Typography
+- Headings: Georgia (serif) — editorial, classic feel
+- Data/UI: Inter or system-ui (sans-serif) — clean, readable
+
+### Breakpoints
+- Mobile-first: default styles target 375px
+- `sm`: 640px  
+- `md`: 768px  
+- `lg`: 1024px
+
+## Key Conventions
+
+- **Score display**: negative = under par (show in green as `-4`), zero = `E`, positive = over par (show in red as `+2`)
+- **Position ties**: prefix with `T` — e.g., `T3` for tied 3rd
+- **Thru**: show hole number (1–18), or `F` for finished, or `-` for not started
+- **Chart Y-axis**: inverted (lower score = higher on chart) — standard golf convention
+- **Mock data toggle**: set `VITE_USE_MOCK_DATA=true` in `.env.local` or `USE_MOCK=true` for the proxy
+
+## Running Locally
+
+```bash
+# Install all dependencies
+npm install
+
+# Start frontend (port 5173)
+npm run dev
+
+# Start proxy server (port 3001) — in a separate terminal
+npm run proxy
+
+# Build for production
+npm run build
+```
+
+## Environment Variables
+
+```bash
+# Frontend (.env.local)
+VITE_USE_MOCK_DATA=true          # Use mock data (default: true)
+VITE_PROXY_URL=http://localhost:3001  # Proxy base URL
+
+# Proxy (proxy/.env)
+USE_MOCK=true                    # Proxy serves mock data
+PORT=3001
+MASTERS_YEAR=2026
+```
+
+## Data Source Notes
+
+- Masters.com feeds are only active during tournament week (Thu–Sun of Masters week)
+- The year in the feed URL must match the current tournament year
+- No official documentation — endpoints reverse-engineered from the official site
+- See `docs/DATA-PIPELINE-RESEARCH.md` for full source evaluation
