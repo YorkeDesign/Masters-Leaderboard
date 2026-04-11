@@ -36,9 +36,11 @@ function buildRoundPoints(
     return Math.max(max, track.filter((h) => h.cumulativeToPar !== null).length)
   }, 0)
 
-  // x=0: everyone starts at 0 (before hole 1)
+  // x=0: each player starts at their tournament total going INTO this round
   const startPoint: ChartDataPoint = { hole: 0, holeName: 'Start' }
-  for (const e of chartEntries) startPoint[e.playerId] = 0
+  for (const e of chartEntries) {
+    startPoint[e.playerId] = e.rounds.slice(0, round - 1).reduce((s, v) => s + v, 0)
+  }
   const points: ChartDataPoint[] = [startPoint]
 
   for (let i = 0; i < maxHoles; i++) {
@@ -47,7 +49,9 @@ function buildRoundPoints(
       holeName: HOLE_INFO[i]?.name ?? `H${i + 1}`,
     }
     for (const e of chartEntries) {
-      point[e.playerId] = e.roundTracks[round]?.[i]?.cumulativeToPar ?? null
+      const priorTotal = e.rounds.slice(0, round - 1).reduce((s, v) => s + v, 0)
+      const cum = e.roundTracks[round]?.[i]?.cumulativeToPar
+      point[e.playerId] = cum != null ? priorTotal + cum : null
     }
     points.push(point)
   }
@@ -330,6 +334,7 @@ export function ScoreChart({ entries, chartPlayers, currentRound, isDark }: Scor
             />
 
             <YAxis
+              reversed
               tickFormatter={yAxisFormatter}
               domain={[yMin, yMax]}
               tick={{ fontSize: 11, fill: axisColor, fontFamily: 'Inter, system-ui' }}
