@@ -120,11 +120,14 @@ function transformRealFeed(raw: RealScoresFeed) {
     ? playingIdx + 1
     : lastFinishedIdx !== -1 ? lastFinishedIdx + 1 : 1
 
+  const finishedRounds = (statusRound.match(/F/g) ?? []).length
   const tournamentStatus: string = statusRound.includes('P')
     ? 'active'
-    : statusRound.replace(/[^F]/g, '').length === 4
+    : finishedRounds === 4
       ? 'complete'
-      : 'pre'
+      : finishedRounds > 0
+        ? 'active'   // between rounds — tournament is underway
+        : 'pre'
 
   // Pars for current round (fall back to round1 pars)
   const roundKey = `round${currentRound}` as keyof typeof data.pars

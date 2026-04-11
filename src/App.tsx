@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react'
 import { useLeaderboard } from './hooks/useLeaderboard'
 import { Header } from './components/Header'
 import { ScoreChart } from './components/ScoreChart'
@@ -11,8 +12,8 @@ function LoadingSkeleton() {
   return (
     <div className="px-4 md:px-6 py-6 space-y-4">
       <div className="flex gap-4">
-        <div className="card flex-1 h-80 animate-pulse bg-gray-100" />
-        <div className="card w-72 h-80 animate-pulse bg-gray-100" />
+        <div className="card flex-1 h-80 animate-pulse bg-gray-100 dark:bg-gray-800" />
+        <div className="card w-72 h-80 animate-pulse bg-gray-100 dark:bg-gray-800" />
       </div>
     </div>
   )
@@ -20,6 +21,15 @@ function LoadingSkeleton() {
 
 export default function App() {
   const { data, isLoading, isRefreshing, error, lastUpdated, refresh } = useLeaderboard()
+
+  const [isDark, setIsDark] = useState(() => {
+    try { return localStorage.getItem('projection-mode') === 'true' } catch { return false }
+  })
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark)
+    try { localStorage.setItem('projection-mode', String(isDark)) } catch { /* ignore */ }
+  }, [isDark])
 
   const tournament = data?.tournament ?? {
     id: '',
@@ -29,7 +39,7 @@ export default function App() {
     status: 'active' as const,
   }
 
-  // Compute chart player colors once here — shared by chart and leaderboard
+  // Compute chart player colors once — shared by chart and leaderboard
   const chartPlayers: ChartPlayer[] = data
     ? data.entries
         .filter((e) => e.track && e.status === 'active')
@@ -43,7 +53,7 @@ export default function App() {
     : []
 
   return (
-    <div className="min-h-screen bg-masters-cream">
+    <div className="min-h-screen bg-masters-cream dark:bg-gray-950 transition-colors duration-200">
       <Header
         tournamentName={tournament.name}
         currentRound={tournament.currentRound}
@@ -51,6 +61,8 @@ export default function App() {
         lastUpdated={lastUpdated}
         isRefreshing={isRefreshing}
         onRefresh={refresh}
+        isDark={isDark}
+        onToggleDark={() => setIsDark((d) => !d)}
       />
 
       <main className="px-4 md:px-6 py-5 space-y-4">
@@ -63,17 +75,16 @@ export default function App() {
             {/* Chart + leaderboard side by side */}
             <div className="flex flex-col lg:flex-row gap-4 items-start">
               <div className="flex-1 min-w-0">
-                <ScoreChart entries={data.entries} chartPlayers={chartPlayers} />
+                <ScoreChart entries={data.entries} chartPlayers={chartPlayers} isDark={isDark} />
               </div>
               <div className="w-full lg:w-72 xl:w-80 shrink-0">
                 <LeaderboardTable entries={data.entries} chartPlayers={chartPlayers} />
               </div>
             </div>
 
-            {/* Highlights / movers */}
             <BiggestMovers entries={data.entries} />
 
-            <div className="pb-8 text-center text-[11px] text-gray-300 font-sans">
+            <div className="pb-8 text-center text-[11px] text-gray-300 dark:text-gray-600 font-sans">
               Data from Masters.com public feeds • Unofficial
             </div>
           </>

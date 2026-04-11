@@ -44,17 +44,15 @@ export function LeaderboardTable({ entries, chartPlayers }: LeaderboardTableProp
 
   return (
     <div className="card overflow-hidden">
-      <div className="px-4 pt-4 pb-2 border-b border-gray-100">
-        <h2 className="font-serif text-lg text-masters-dark-green">Leaderboard</h2>
-        <p className="text-xs text-gray-400 mt-0.5">
-          — chart key
-        </p>
+      <div className="px-4 pt-4 pb-2 border-b border-gray-100 dark:border-gray-700">
+        <h2 className="font-serif text-lg text-masters-dark-green dark:text-green-400">Leaderboard</h2>
+        <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">— chart key</p>
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 border-b border-gray-100">
+            <tr className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 border-b border-gray-100 dark:border-gray-700">
               <th className="text-left pl-3 pr-1 py-2 w-6" aria-label="Chart color" />
               <th className="text-left px-1 py-2 w-10">Pos</th>
               <th className="text-left px-2 py-2">Player</th>
@@ -71,12 +69,12 @@ export function LeaderboardTable({ entries, chartPlayers }: LeaderboardTableProp
               return (
                 <tr
                   key={entry.playerId}
-                  className={`border-b border-gray-50 transition-colors ${
+                  className={`border-b border-gray-50 dark:border-gray-800 transition-colors ${
                     isLeader
-                      ? 'bg-masters-light-green'
+                      ? 'bg-masters-light-green dark:bg-green-950/50'
                       : isOdd
-                      ? 'bg-gray-50/40'
-                      : 'bg-white'
+                      ? 'bg-gray-50/40 dark:bg-gray-800/20'
+                      : 'bg-white dark:bg-gray-900'
                   }`}
                 >
                   {/* Chart color dot (legend key) */}
@@ -99,7 +97,7 @@ export function LeaderboardTable({ entries, chartPlayers }: LeaderboardTableProp
                   <td className="px-1 py-2.5 text-left">
                     <span
                       className={`font-semibold tabular-nums text-xs ${
-                        isLeader ? 'text-masters-green' : 'text-gray-500'
+                        isLeader ? 'text-masters-green dark:text-green-400' : 'text-gray-500 dark:text-gray-400'
                       }`}
                     >
                       {entry.positionDisplay}
@@ -114,12 +112,12 @@ export function LeaderboardTable({ entries, chartPlayers }: LeaderboardTableProp
                   <td className="px-2 py-2.5">
                     <div
                       className={`text-xs font-medium truncate ${
-                        isLeader ? 'text-masters-dark-green' : 'text-gray-800'
+                        isLeader ? 'text-masters-dark-green dark:text-green-300' : 'text-gray-800 dark:text-gray-200'
                       }`}
                     >
                       {entry.firstName[0]}. {entry.lastName}
                     </div>
-                    <div className="text-[10px] text-gray-400 font-mono">{entry.country}</div>
+                    <div className="text-[10px] text-gray-400 dark:text-gray-500 font-mono">{entry.country}</div>
                   </td>
 
                   {/* Total */}
@@ -128,7 +126,7 @@ export function LeaderboardTable({ entries, chartPlayers }: LeaderboardTableProp
                   </td>
 
                   {/* Thru */}
-                  <td className="px-2 py-2.5 text-right text-xs text-gray-400 font-mono tabular-nums">
+                  <td className="px-2 py-2.5 text-right text-xs text-gray-400 dark:text-gray-500 font-mono tabular-nums">
                     {entry.thruDisplay}
                   </td>
                 </tr>
