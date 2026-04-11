@@ -229,6 +229,7 @@ export function ScoreChart({ entries, chartPlayers, currentRound, isDark }: Scor
   }, [entries, currentRound])
 
   const [view, setView] = useState<ViewMode>(currentRound)
+  const [curved, setCurved] = useState(false)
 
   const points = useMemo(() => {
     if (view === 'tournament') return buildTournamentPoints(chartEntries)
@@ -288,8 +289,9 @@ export function ScoreChart({ entries, chartPlayers, currentRound, isDark }: Scor
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{subtitle}</p>
           </div>
 
-          {/* View selector pills */}
-          {availableViews.length > 1 && (
+          {/* View selector pills + curve toggle */}
+          <div className="flex items-center gap-2 flex-wrap">
+            {availableViews.length > 1 && (
             <div className="flex items-center gap-1.5 flex-wrap">
               {availableViews.map(({ label, value }) => {
                 const active = view === value
@@ -308,7 +310,21 @@ export function ScoreChart({ entries, chartPlayers, currentRound, isDark }: Scor
                 )
               })}
             </div>
-          )}
+            )}
+
+            {/* Curve toggle */}
+            <button
+              onClick={() => setCurved((c) => !c)}
+              title={curved ? 'Switch to linear' : 'Switch to curved'}
+              className={`text-[11px] font-semibold px-2.5 py-1 rounded-full transition-colors border ${
+                curved
+                  ? 'border-masters-green text-masters-green dark:border-green-600 dark:text-green-400 bg-transparent'
+                  : 'border-gray-200 text-gray-500 dark:border-gray-700 dark:text-gray-400 bg-transparent hover:border-gray-300'
+              }`}
+            >
+              {curved ? '〜 Curved' : '/ Linear'}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -396,7 +412,7 @@ export function ScoreChart({ entries, chartPlayers, currentRound, isDark }: Scor
             {chartPlayers.map((player) => (
               <Line
                 key={player.playerId}
-                type="monotone"
+                type={curved ? 'monotone' : 'linear'}
                 dataKey={player.playerId}
                 stroke={player.color}
                 strokeWidth={player.isLeader ? 2.5 : 1.5}
