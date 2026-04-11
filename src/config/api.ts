@@ -1,9 +1,9 @@
 export const MASTERS_YEAR = 2026
 
-// Proxy endpoints (fronts the Masters.com feeds)
-export const PROXY_BASE_URL = import.meta.env.VITE_PROXY_URL ?? 'http://localhost:3001'
-export const API_LEADERBOARD = `${PROXY_BASE_URL}/api/leaderboard`
-export const API_HEALTH = `${PROXY_BASE_URL}/api/health`
+// API endpoints — relative paths work in both dev (Vite proxies /api → localhost:3001)
+// and production (Cloudflare Pages Function serves /api/leaderboard).
+export const API_LEADERBOARD = '/api/leaderboard'
+export const API_HEALTH = '/api/health'
 
 // Polling interval during live play (ms)
 export const REFRESH_INTERVAL_MS = 30_000

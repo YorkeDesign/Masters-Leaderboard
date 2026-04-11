@@ -121,22 +121,42 @@ Masters.com sets CORS headers that block browser-direct requests. The lightweigh
 
 ## Deployment
 
-### Frontend (Netlify / Vercel)
+### Cloudflare Pages (recommended)
+
+The app is deployed on Cloudflare Pages with the proxy running as a Pages Function at `/api/leaderboard` — no separate server needed.
+
+**One-time setup:**
+
+```bash
+# Authenticate with Cloudflare (opens browser)
+npx wrangler login
+
+# Create the Pages project and deploy
+npx wrangler pages deploy dist --project-name=masters-leaderboard
+```
+
+**Subsequent deploys:**
 
 ```bash
 npm run build
-# Deploy the dist/ directory
+npx wrangler pages deploy dist --project-name=masters-leaderboard
 ```
 
-Set `VITE_USE_MOCK_DATA=false` and `VITE_PROXY_URL=https://your-proxy.example.com` in your hosting environment.
+The `functions/api/leaderboard.ts` file is automatically compiled and deployed as a Cloudflare Pages Function. It runs at the same domain as the frontend, so no CORS or proxy URL configuration is needed.
 
-### Proxy (Railway / Render / Fly.io)
+**How it works:**
+- In development: Vite proxies `/api/*` to `localhost:3001` (the Express proxy)
+- In production: Cloudflare Pages serves `/api/leaderboard` from `functions/api/leaderboard.ts`
 
-The `proxy/index.ts` is a plain Express server. Deploy it to any Node.js host. Set `USE_MOCK=false` and `MASTERS_YEAR=2026`.
+### Local development (Express proxy)
 
-### Cloudflare Worker (alternative proxy)
+```bash
+# Terminal 1 — proxy server
+npm run proxy
 
-The proxy logic can be adapted to a Cloudflare Worker for zero-cold-start edge deployment. See the fetch helpers in `proxy/index.ts` — they use the standard Fetch API and are Worker-compatible.
+# Terminal 2 — frontend (proxies /api → localhost:3001 automatically)
+npm run dev
+```
 
 ---
 
@@ -156,7 +176,9 @@ The proxy logic can be adapted to a Cloudflare Worker for zero-cold-start edge d
 | Frontend | React 18 + TypeScript + Vite |
 | Charting | Recharts |
 | Styling | TailwindCSS |
-| Proxy | Express + tsx |
+| Hosting | Cloudflare Pages |
+| API | Cloudflare Pages Functions |
+| Local proxy | Express + tsx |
 
 ---
 
