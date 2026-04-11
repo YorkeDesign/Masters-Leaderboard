@@ -4,12 +4,16 @@ import { ScoreChart } from './components/ScoreChart'
 import { LeaderboardTable } from './components/LeaderboardTable'
 import { BiggestMovers } from './components/BiggestMovers'
 import { TournamentOffline } from './components/TournamentOffline'
+import { PLAYER_COLORS } from './config/api'
+import type { ChartPlayer } from './types/masters'
 
 function LoadingSkeleton() {
   return (
-    <div className="max-w-5xl mx-auto px-4 py-6 space-y-4">
-      <div className="card h-72 animate-pulse bg-gray-100" />
-      <div className="card h-64 animate-pulse bg-gray-100" />
+    <div className="px-4 md:px-6 py-6 space-y-4">
+      <div className="flex gap-4">
+        <div className="card flex-1 h-80 animate-pulse bg-gray-100" />
+        <div className="card w-72 h-80 animate-pulse bg-gray-100" />
+      </div>
     </div>
   )
 }
@@ -25,6 +29,19 @@ export default function App() {
     status: 'active' as const,
   }
 
+  // Compute chart player colors once here — shared by chart and leaderboard
+  const chartPlayers: ChartPlayer[] = data
+    ? data.entries
+        .filter((e) => e.track && e.status === 'active')
+        .slice(0, 10)
+        .map((e, i) => ({
+          playerId: e.playerId,
+          displayName: e.displayName,
+          color: PLAYER_COLORS[i % PLAYER_COLORS.length],
+          isLeader: i === 0,
+        }))
+    : []
+
   return (
     <div className="min-h-screen bg-masters-cream">
       <Header
@@ -36,23 +53,26 @@ export default function App() {
         onRefresh={refresh}
       />
 
-      <main className="max-w-5xl mx-auto px-4 py-5 space-y-4">
+      <main className="px-4 md:px-6 py-5 space-y-4">
         {isLoading ? (
           <LoadingSkeleton />
         ) : error && !data ? (
           <TournamentOffline error={error} onRetry={refresh} />
         ) : data ? (
           <>
-            {/* Hero: line chart */}
-            <ScoreChart entries={data.entries} />
+            {/* Chart + leaderboard side by side */}
+            <div className="flex flex-col lg:flex-row gap-4 items-start">
+              <div className="flex-1 min-w-0">
+                <ScoreChart entries={data.entries} chartPlayers={chartPlayers} />
+              </div>
+              <div className="w-full lg:w-72 xl:w-80 shrink-0">
+                <LeaderboardTable entries={data.entries} chartPlayers={chartPlayers} />
+              </div>
+            </div>
 
             {/* Highlights / movers */}
             <BiggestMovers entries={data.entries} />
 
-            {/* Full leaderboard table */}
-            <LeaderboardTable entries={data.entries} />
-
-            {/* Footer spacer */}
             <div className="pb-8 text-center text-[11px] text-gray-300 font-sans">
               Data from Masters.com public feeds • Unofficial
             </div>

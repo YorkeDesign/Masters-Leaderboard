@@ -27,7 +27,7 @@ export function Header({
 
   return (
     <header className="bg-masters-green text-white">
-      <div className="max-w-5xl mx-auto px-4 py-4">
+      <div className="px-4 md:px-6 py-4">
         {/* Top row: logo mark + title */}
         <div className="flex items-start justify-between gap-3">
           <div>

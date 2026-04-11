@@ -5,62 +5,45 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
   ReferenceLine,
   ResponsiveContainer,
 } from 'recharts'
-import { HOLE_INFO, PLAYER_COLORS } from '../config/api'
+import { HOLE_INFO } from '../config/api'
 import { formatScore } from '../utils/format'
-import type { LeaderboardEntry } from '../types/masters'
-import type { ChartDataPoint, ChartPlayer } from '../types/masters'
+import type { LeaderboardEntry, ChartPlayer, ChartDataPoint } from '../types/masters'
 
 interface ScoreChartProps {
   entries: LeaderboardEntry[]
+  chartPlayers: ChartPlayer[]
 }
 
-function buildChartData(entries: LeaderboardEntry[]): {
-  points: ChartDataPoint[]
-  players: ChartPlayer[]
-} {
-  // Use top 10 active players with track data
-  const chartEntries = entries
-    .filter((e) => e.track && e.status === 'active')
-    .slice(0, 10)
+function buildChartPoints(entries: LeaderboardEntry[], chartPlayers: ChartPlayer[]): ChartDataPoint[] {
+  const playerIds = new Set(chartPlayers.map((p) => p.playerId))
+  const chartEntries = entries.filter((e) => playerIds.has(e.playerId))
 
-  const players: ChartPlayer[] = chartEntries.map((e, i) => ({
-    playerId: e.playerId,
-    displayName: e.displayName,
-    color: PLAYER_COLORS[i % PLAYER_COLORS.length],
-    isLeader: i === 0,
-  }))
-
-  // Find how many holes have been played across all players (max)
   const maxHoles = chartEntries.reduce((max, e) => {
     const played = e.track?.filter((h) => h.cumulativeToPar !== null).length ?? 0
     return Math.max(max, played)
   }, 0)
 
   const points: ChartDataPoint[] = []
-
   for (let i = 0; i < Math.max(maxHoles, 1); i++) {
     const holeNum = i + 1
     const point: ChartDataPoint = {
       hole: holeNum,
       holeName: HOLE_INFO[i]?.name ?? `Hole ${holeNum}`,
     }
-
     chartEntries.forEach((entry) => {
       const holeData = entry.track?.[i]
       point[entry.playerId] = holeData?.cumulativeToPar ?? null
     })
-
     points.push(point)
   }
-
-  return { points, players }
+  return points
 }
 
-// Custom tooltip
+// ─── Custom tooltip ───────────────────────────────────────────────────────────
+
 interface TooltipPayloadItem {
   dataKey: string
   value: number | null
@@ -116,43 +99,16 @@ function CustomTooltip({ active, payload, label, players, holeName }: CustomTool
   )
 }
 
-// Custom legend
-function CustomLegend({ players }: { players: ChartPlayer[] }) {
-  return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1.5 justify-center px-2 pt-2">
-      {players.map((p) => (
-        <div key={p.playerId} className="flex items-center gap-1.5">
-          <span
-            className="inline-block rounded-full shrink-0"
-            style={{
-              backgroundColor: p.color,
-              width: p.isLeader ? 10 : 8,
-              height: p.isLeader ? 10 : 8,
-            }}
-          />
-          <span
-            className={`text-[11px] font-sans ${
-              p.isLeader ? 'font-semibold text-masters-green' : 'text-gray-600'
-            }`}
-          >
-            {p.displayName}
-          </span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
 function yAxisFormatter(value: number) {
   if (value === 0) return 'E'
   if (value > 0) return `+${value}`
   return `${value}`
 }
 
-export function ScoreChart({ entries }: ScoreChartProps) {
-  const { points, players } = buildChartData(entries)
+export function ScoreChart({ entries, chartPlayers }: ScoreChartProps) {
+  const points = buildChartPoints(entries, chartPlayers)
 
-  if (players.length === 0) {
+  if (chartPlayers.length === 0) {
     return (
       <div className="card p-6 text-center text-gray-400 text-sm">
         No scoring data available yet.
@@ -160,22 +116,19 @@ export function ScoreChart({ entries }: ScoreChartProps) {
     )
   }
 
-  // Y-axis domain: find min/max of all values with padding
   const allValues = points.flatMap((pt) =>
-    players.map((p) => pt[p.playerId] as number | null).filter((v) => v !== null)
+    chartPlayers.map((p) => pt[p.playerId] as number | null).filter((v) => v !== null)
   ) as number[]
   const minVal = allValues.length ? Math.min(...allValues) : -5
   const maxVal = allValues.length ? Math.max(...allValues) : 5
   const yMin = Math.min(minVal - 1, -1)
   const yMax = Math.max(maxVal + 1, 1)
 
-  // Determine x-axis tick density based on number of holes
   const totalHoles = points.length
   const tickEvery = totalHoles <= 9 ? 1 : 2
 
   return (
     <div className="card overflow-hidden">
-      {/* Chart header */}
       <div className="px-4 pt-4 pb-2 border-b border-gray-100">
         <h2 className="font-serif text-lg text-masters-dark-green">
           Cumulative Score to Par
@@ -186,16 +139,12 @@ export function ScoreChart({ entries }: ScoreChartProps) {
       </div>
 
       <div className="px-2 pt-4 pb-2">
-        <ResponsiveContainer width="100%" height={300}>
+        <ResponsiveContainer width="100%" height={340}>
           <LineChart
             data={points}
             margin={{ top: 4, right: 16, left: 0, bottom: 0 }}
           >
-            <CartesianGrid
-              strokeDasharray="3 3"
-              stroke="#E5E7EB"
-              vertical={false}
-            />
+            <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
             <XAxis
               dataKey="hole"
               type="number"
@@ -243,15 +192,14 @@ export function ScoreChart({ entries }: ScoreChartProps) {
                 return (
                   <CustomTooltip
                     {...(props as { active?: boolean; payload?: TooltipPayloadItem[]; label?: number })}
-                    players={players}
+                    players={chartPlayers}
                     holeName={holeName}
                   />
                 )
               }}
               cursor={{ stroke: '#006747', strokeWidth: 1, strokeDasharray: '3 3' }}
             />
-            <Legend content={<CustomLegend players={players} />} />
-            {players.map((player) => (
+            {chartPlayers.map((player) => (
               <Line
                 key={player.playerId}
                 type="monotone"
