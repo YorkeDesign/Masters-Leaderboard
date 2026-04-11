@@ -20,8 +20,6 @@ const MASTERS_YEAR = process.env.MASTERS_YEAR ?? '2026'
 const USE_MOCK = process.env.USE_MOCK === 'true'
 
 const SCORES_URL = `https://www.masters.com/en_US/scores/feeds/${MASTERS_YEAR}/scores.json`
-const TRACK_URL = (playerId: string) =>
-  `https://www.masters.com/en_US/scores/feeds/${MASTERS_YEAR}/track/${playerId}.json`
 
 // ─── Simple in-memory cache ───────────────────────────────────────────────────
 
@@ -61,8 +59,162 @@ async function fetchJSON<T>(url: string): Promise<T> {
   return res.json() as Promise<T>
 }
 
+// ─── Real feed transformation ─────────────────────────────────────────────────
+// Masters.com actual response shape (as of 2026):
+//   { fileEpoch, data: { currentRound, statusRound, pars, player: [...] } }
+// Each player: { id, first_name, last_name, countryCode, amateur, pos, topar,
+//               today, thru, status, round1..4: { total, roundStatus, scores[] } }
+
+interface RealPlayer {
+  id: string
+  first_name: string
+  last_name: string
+  countryCode: string
+  amateur: boolean
+  pos: string          // '1', 'T3', '' (for cut)
+  topar: string        // '-11', 'E', '+2'
+  today: string        // '-7', 'E', '+1'
+  thru: string         // 'F', '13', ''
+  status: string       // 'A'=active, 'F'=finished, 'C'=cut
+  round1: RealRound
+  round2: RealRound
+  round3: RealRound
+  round4: RealRound
+}
+
+interface RealRound {
+  total: number | null
+  roundStatus: string  // 'Finished', 'Playing', 'Pre'
+  scores: (number | null)[]
+}
+
+interface RealScoresFeed {
+  fileEpoch: string
+  data: {
+    currentRound: string
+    statusRound: string  // e.g. 'FFPN' = R1 Finished, R2 Finished, R3 Playing, R4 Not started
+    pars: { round1: number[]; round2: number[]; round3: number[]; round4: number[] }
+    player: RealPlayer[]
+  }
+}
+
+function parsePos(pos: string): number {
+  const clean = pos.replace(/^T/, '')
+  const n = parseInt(clean)
+  return isNaN(n) ? 999 : n
+}
+
+function parseToPar(val: string): number {
+  if (!val || val === 'E') return 0
+  return parseInt(val) || 0
+}
+
+function transformRealFeed(raw: RealScoresFeed) {
+  const data = raw.data
+
+  // Determine current round from statusRound (e.g. 'FFPN' → round 3)
+  const statusRound = data.statusRound ?? ''
+  const playingIdx = statusRound.indexOf('P')
+  const lastFinishedIdx = statusRound.lastIndexOf('F')
+  const currentRound = playingIdx !== -1
+    ? playingIdx + 1
+    : lastFinishedIdx !== -1 ? lastFinishedIdx + 1 : 1
+
+  const tournamentStatus: string = statusRound.includes('P')
+    ? 'active'
+    : statusRound.replace(/[^F]/g, '').length === 4
+      ? 'complete'
+      : 'pre'
+
+  // Pars for current round (fall back to round1 pars)
+  const roundKey = `round${currentRound}` as keyof typeof data.pars
+  const pars: number[] = data.pars[roundKey]?.length
+    ? data.pars[roundKey]
+    : data.pars.round1
+
+  const players = data.player.map((p) => ({
+    id: p.id,
+    first_name: p.first_name,
+    last_name: p.last_name,
+    country: p.countryCode,
+    amateur: p.amateur,
+  }))
+
+  // Count positions to detect ties
+  const positionCounts = new Map<number, number>()
+  for (const p of data.player) {
+    const pos = parsePos(p.pos)
+    if (pos < 999) positionCounts.set(pos, (positionCounts.get(pos) ?? 0) + 1)
+  }
+
+  const leaderboard = data.player
+    .filter((p) => parsePos(p.pos) < 999)  // exclude cut/WD/etc
+    .sort((a, b) => parsePos(a.pos) - parsePos(b.pos))
+    .map((p) => {
+      const pos = parsePos(p.pos)
+      const thruVal = p.thru === 'F' ? 'F' : (p.thru === '' ? 0 : parseInt(p.thru) || 0)
+
+      // Round scores to-par (only rounds with a total)
+      const rounds: number[] = []
+      const coursePar = pars.reduce((s, n) => s + n, 0)
+      for (let r = 1; r <= 4; r++) {
+        const rd = p[`round${r}` as keyof RealPlayer] as RealRound
+        if (rd?.total != null) {
+          rounds.push(rd.total - coursePar)
+        }
+      }
+
+      let status: string = 'active'
+      if (p.status === 'C') status = 'cut'
+      else if (p.status === 'WD') status = 'wd'
+      else if (p.status === 'DQ') status = 'dq'
+
+      return {
+        player_id: p.id,
+        position: pos,
+        tied: (positionCounts.get(pos) ?? 1) > 1,
+        total: parseToPar(p.topar),
+        today: parseToPar(p.today),
+        thru: thruVal as number | 'F',
+        rounds,
+        status,
+      }
+    })
+
+  // Build track data for top-10 players from their round scores
+  const top10 = leaderboard.slice(0, 10)
+  const tracks = top10.map((entry) => {
+    const player = data.player.find((p) => p.id === entry.player_id)
+    if (!player) return null
+    const rd = player[`round${currentRound}` as keyof RealPlayer] as RealRound
+    if (!rd) return null
+
+    const holes = pars.map((par, i) => ({
+      hole: i + 1,
+      score: rd.scores[i] ?? null,
+      par,
+    }))
+
+    return { player_id: entry.player_id, round: currentRound, holes }
+  }).filter(Boolean)
+
+  return {
+    scores: {
+      tournament: {
+        id: `masters${MASTERS_YEAR}`,
+        name: 'The Masters Tournament',
+        year: parseInt(MASTERS_YEAR),
+        current_round: currentRound,
+        status: tournamentStatus,
+      },
+      players,
+      leaderboard,
+    },
+    tracks,
+  }
+}
+
 // ─── Mock data ────────────────────────────────────────────────────────────────
-// Inline minimal mock so the proxy works standalone without importing src/ files
 
 function buildMockResponse() {
   return {
@@ -118,37 +270,23 @@ app.get('/api/leaderboard', async (_req, res) => {
 
   try {
     console.log('[proxy] Fetching scores from masters.com…')
-    const scores = await fetchJSON<{
-      leaderboard: { player_id: string; position: number }[]
-    }>(SCORES_URL)
-
-    // Fetch track data for top 10
-    const top10Ids = scores.leaderboard.slice(0, 10).map((p) => p.player_id)
-    console.log(`[proxy] Fetching track data for ${top10Ids.length} players…`)
-
-    const trackResults = await Promise.allSettled(
-      top10Ids.map((id) => fetchJSON(TRACK_URL(id)))
-    )
-
-    const tracks = trackResults
-      .filter((r): r is PromiseFulfilledResult<unknown> => r.status === 'fulfilled')
-      .map((r) => r.value)
+    const raw = await fetchJSON<RealScoresFeed>(SCORES_URL)
+    const transformed = transformRealFeed(raw)
 
     const payload = {
-      scores,
-      tracks,
+      ...transformed,
       fetchedAt: new Date().toISOString(),
     }
 
     setCached('leaderboard', payload)
-    console.log(`[proxy] Done. ${tracks.length}/${top10Ids.length} track responses`)
+    console.log(`[proxy] Done. Round ${transformed.scores.tournament.current_round}, ${transformed.scores.leaderboard.length} players, ${transformed.tracks.length} tracks`)
     return res.json(payload)
   } catch (err) {
     console.error('[proxy] Error fetching Masters feeds:', err)
     return res.status(502).json({
       error: 'Failed to fetch Masters data',
       message: err instanceof Error ? err.message : 'Unknown error',
-      hint: 'Masters feeds are only active during tournament week. Set USE_MOCK=true to use demo data.',
+      hint: 'Set USE_MOCK=true to use demo data.',
     })
   }
 })
