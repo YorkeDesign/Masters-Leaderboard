@@ -75,7 +75,12 @@ export default function App() {
             {/* Chart + leaderboard side by side */}
             <div className="flex flex-col lg:flex-row gap-4 items-start">
               <div className="flex-1 min-w-0">
-                <ScoreChart entries={data.entries} chartPlayers={chartPlayers} isDark={isDark} />
+                <ScoreChart
+                  entries={data.entries}
+                  chartPlayers={chartPlayers}
+                  currentRound={tournament.currentRound}
+                  isDark={isDark}
+                />
               </div>
               <div className="w-full lg:w-72 xl:w-80 shrink-0">
                 <LeaderboardTable entries={data.entries} chartPlayers={chartPlayers} />

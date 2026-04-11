@@ -1,3 +1,4 @@
+import { useState, useMemo } from 'react'
 import {
   LineChart,
   Line,
@@ -15,37 +16,80 @@ import type { LeaderboardEntry, ChartPlayer, ChartDataPoint } from '../types/mas
 interface ScoreChartProps {
   entries: LeaderboardEntry[]
   chartPlayers: ChartPlayer[]
+  currentRound: number
   isDark: boolean
 }
 
-// Build hole-by-hole points using TOURNAMENT total (prior rounds + cumulative today)
-function buildChartPoints(entries: LeaderboardEntry[], chartPlayers: ChartPlayer[]): ChartDataPoint[] {
-  const playerIds = new Set(chartPlayers.map((p) => p.playerId))
-  const chartEntries = entries.filter((e) => playerIds.has(e.playerId))
+// ─── View modes ───────────────────────────────────────────────────────────────
 
+type ViewMode = number | 'tournament'  // number = specific round, 'tournament' = all rounds
+
+// ─── Chart data builders ──────────────────────────────────────────────────────
+
+function buildRoundPoints(
+  chartEntries: LeaderboardEntry[],
+  round: number,
+): ChartDataPoint[] {
   const maxHoles = chartEntries.reduce((max, e) => {
-    const played = e.track?.filter((h) => h.cumulativeToPar !== null).length ?? 0
-    return Math.max(max, played)
+    const track = e.roundTracks[round]
+    if (!track) return max
+    return Math.max(max, track.filter((h) => h.cumulativeToPar !== null).length)
   }, 0)
 
-  const points: ChartDataPoint[] = []
-  for (let i = 0; i < Math.max(maxHoles, 1); i++) {
-    const holeNum = i + 1
+  // x=0: everyone starts at 0 (before hole 1)
+  const startPoint: ChartDataPoint = { hole: 0, holeName: 'Start' }
+  for (const e of chartEntries) startPoint[e.playerId] = 0
+  const points: ChartDataPoint[] = [startPoint]
+
+  for (let i = 0; i < maxHoles; i++) {
     const point: ChartDataPoint = {
-      hole: holeNum,
-      holeName: HOLE_INFO[i]?.name ?? `Hole ${holeNum}`,
+      hole: i + 1,
+      holeName: HOLE_INFO[i]?.name ?? `H${i + 1}`,
     }
-    chartEntries.forEach((entry) => {
-      const holeData = entry.track?.[i]
-      if (holeData?.cumulativeToPar != null) {
-        // Offset by score accumulated in prior rounds so chart shows tournament total
-        const priorRoundsTotal = entry.total - entry.today
-        point[entry.playerId] = priorRoundsTotal + holeData.cumulativeToPar
-      } else {
-        point[entry.playerId] = null
-      }
-    })
+    for (const e of chartEntries) {
+      point[e.playerId] = e.roundTracks[round]?.[i]?.cumulativeToPar ?? null
+    }
     points.push(point)
+  }
+  return points
+}
+
+function buildTournamentPoints(chartEntries: LeaderboardEntry[]): ChartDataPoint[] {
+  // Collect all rounds that have any data
+  const roundSet = new Set<number>()
+  for (const e of chartEntries) {
+    for (const r of Object.keys(e.roundTracks).map(Number)) {
+      if (e.roundTracks[r]?.some((h) => h.cumulativeToPar !== null)) roundSet.add(r)
+    }
+  }
+  const sortedRounds = Array.from(roundSet).sort((a, b) => a - b)
+
+  // x=0: everyone starts at 0 (before round 1, hole 1)
+  const startPoint: ChartDataPoint = { hole: 0, holeName: 'Start' }
+  for (const e of chartEntries) startPoint[e.playerId] = 0
+  const points: ChartDataPoint[] = [startPoint]
+
+  for (const r of sortedRounds) {
+    const maxHoles = chartEntries.reduce((max, e) => {
+      const track = e.roundTracks[r]
+      if (!track) return max
+      return Math.max(max, track.filter((h) => h.cumulativeToPar !== null).length)
+    }, 0)
+
+    for (let i = 0; i < maxHoles; i++) {
+      const absHole = (r - 1) * 18 + (i + 1)
+      const point: ChartDataPoint = { hole: absHole, holeName: `R${r} H${i + 1}` }
+      for (const e of chartEntries) {
+        const h = e.roundTracks[r]?.[i]
+        if (h?.cumulativeToPar != null) {
+          const priorTotal = e.rounds.slice(0, r - 1).reduce((s, v) => s + v, 0)
+          point[e.playerId] = priorTotal + h.cumulativeToPar
+        } else {
+          point[e.playerId] = null
+        }
+      }
+      points.push(point)
+    }
   }
   return points
 }
@@ -66,14 +110,19 @@ interface CustomTooltipProps {
   players: ChartPlayer[]
   holeName: string
   isDark: boolean
+  view: ViewMode
 }
 
-function CustomTooltip({ active, payload, label, players, holeName, isDark }: CustomTooltipProps) {
+function CustomTooltip({ active, payload, label, players, holeName, isDark, view }: CustomTooltipProps) {
   if (!active || !payload?.length) return null
 
   const sorted = [...payload]
     .filter((p) => p.value !== null)
     .sort((a, b) => (a.value ?? 0) - (b.value ?? 0))
+
+  const holeLabel = view === 'tournament'
+    ? holeName
+    : label === 0 ? 'Start' : `Hole ${label} — ${holeName}`
 
   return (
     <div
@@ -87,7 +136,7 @@ function CustomTooltip({ active, payload, label, players, holeName, isDark }: Cu
         className="text-[11px] font-semibold uppercase tracking-wide mb-1.5"
         style={{ color: isDark ? '#4ade80' : '#006747' }}
       >
-        Hole {label} — {holeName}
+        {holeLabel}
       </p>
       {sorted.map((item) => {
         const player = players.find((p) => p.playerId === item.dataKey)
@@ -97,10 +146,7 @@ function CustomTooltip({ active, payload, label, players, holeName, isDark }: Cu
         return (
           <div key={item.dataKey} className="flex items-center justify-between gap-3 py-0.5">
             <div className="flex items-center gap-1.5">
-              <span
-                className="inline-block w-2 h-2 rounded-full shrink-0"
-                style={{ backgroundColor: item.color }}
-              />
+              <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
               <span style={{ color: isDark ? '#d1d5db' : '#374151', fontSize: 12 }}>
                 {player?.displayName ?? item.name}
               </span>
@@ -125,16 +171,68 @@ function CustomTooltip({ active, payload, label, players, holeName, isDark }: Cu
   )
 }
 
+// ─── Axis formatters ──────────────────────────────────────────────────────────
+
 function yAxisFormatter(value: number) {
   if (value === 0) return 'E'
   if (value > 0) return `+${value}`
   return `${value}`
 }
 
-export function ScoreChart({ entries, chartPlayers, isDark }: ScoreChartProps) {
-  const points = buildChartPoints(entries, chartPlayers)
+function roundXFormatter(value: number) {
+  if (value === 0) return 'Start'
+  return String(value)
+}
 
-  if (chartPlayers.length === 0) {
+function tournamentXFormatter(value: number) {
+  if (value === 0) return 'Start'
+  if (value % 18 === 0) return `R${value / 18}`
+  return ''
+}
+
+// ─── Component ────────────────────────────────────────────────────────────────
+
+export function ScoreChart({ entries, chartPlayers, currentRound, isDark }: ScoreChartProps) {
+  const playerIds = new Set(chartPlayers.map((p) => p.playerId))
+  const chartEntries = entries.filter((e) => playerIds.has(e.playerId))
+
+  // Build available view options from data
+  const availableViews = useMemo((): { label: string; value: ViewMode }[] => {
+    const roundsWithData = new Set<number>()
+    for (const e of chartEntries) {
+      for (const r of Object.keys(e.roundTracks).map(Number)) {
+        if (e.roundTracks[r]?.some((h) => h.cumulativeToPar !== null)) roundsWithData.add(r)
+      }
+    }
+    const rounds = Array.from(roundsWithData).sort((a, b) => a - b)
+    const views: { label: string; value: ViewMode }[] = []
+
+    // Today first (current round)
+    if (rounds.includes(currentRound)) {
+      views.push({ label: 'Today', value: currentRound })
+    }
+    // Previous rounds in order
+    for (const r of rounds) {
+      if (r !== currentRound) views.push({ label: `R${r}`, value: r })
+    }
+    // All 72 only if multiple rounds have data
+    if (rounds.length > 1) {
+      views.push({ label: 'All 72 Holes', value: 'tournament' })
+    }
+
+    return views
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entries, currentRound])
+
+  const [view, setView] = useState<ViewMode>(currentRound)
+
+  const points = useMemo(() => {
+    if (view === 'tournament') return buildTournamentPoints(chartEntries)
+    return buildRoundPoints(chartEntries, view as number)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entries, view])
+
+  if (chartPlayers.length === 0 || points.length === 0) {
     return (
       <div className="card p-6 text-center text-gray-400 text-sm">
         No scoring data available yet.
@@ -142,6 +240,7 @@ export function ScoreChart({ entries, chartPlayers, isDark }: ScoreChartProps) {
     )
   }
 
+  // Y-axis domain
   const allValues = points.flatMap((pt) =>
     chartPlayers.map((p) => pt[p.playerId] as number | null).filter((v) => v !== null)
   ) as number[]
@@ -150,49 +249,86 @@ export function ScoreChart({ entries, chartPlayers, isDark }: ScoreChartProps) {
   const yMin = Math.min(minVal - 1, -1)
   const yMax = Math.max(maxVal + 1, 1)
 
-  const totalHoles = points.length
-  const tickEvery = totalHoles <= 9 ? 1 : 2
+  const isTournament = view === 'tournament'
+  const maxX = points[points.length - 1]?.hole ?? 18
+
+  // X-axis config
+  const xTicks = isTournament
+    ? [0, 18, 36, 54, 72].filter((x) => x <= maxX)
+    : [0, 3, 6, 9, 12, 15, 18].filter((x) => x <= maxX)
+
+  // Round boundary reference lines for tournament view
+  const roundBoundaries = isTournament
+    ? [18, 36, 54].filter((x) => x < maxX)
+    : []
 
   const gridColor = isDark ? '#374151' : '#E5E7EB'
   const axisColor = isDark ? '#6b7280' : '#9CA3AF'
   const refLineColor = isDark ? '#4ade80' : '#006747'
 
+  const subtitle = isTournament
+    ? 'Tournament total across all rounds'
+    : view === currentRound
+    ? 'Score to par, hole by hole today'
+    : `Round ${view} score to par, hole by hole`
+
   return (
     <div className="card overflow-hidden">
-      <div className="px-4 pt-4 pb-2 border-b border-gray-100 dark:border-gray-700">
-        <h2 className="font-serif text-lg text-masters-dark-green dark:text-green-400">
-          Cumulative Score to Par
-        </h2>
-        <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
-          Tournament total, hole by hole
-        </p>
+      {/* Header with view selector */}
+      <div className="px-4 pt-4 pb-3 border-b border-gray-100 dark:border-gray-700">
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <h2 className="font-serif text-lg text-masters-dark-green dark:text-green-400">
+              Cumulative Score to Par
+            </h2>
+            <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{subtitle}</p>
+          </div>
+
+          {/* View selector pills */}
+          {availableViews.length > 1 && (
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {availableViews.map(({ label, value }) => {
+                const active = view === value
+                return (
+                  <button
+                    key={String(value)}
+                    onClick={() => setView(value)}
+                    className={`text-[11px] font-semibold px-2.5 py-1 rounded-full transition-colors ${
+                      active
+                        ? 'bg-masters-green text-white dark:bg-green-700'
+                        : 'bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="px-2 pt-4 pb-2">
         <ResponsiveContainer width="100%" height={340}>
-          <LineChart
-            data={points}
-            margin={{ top: 4, right: 16, left: 0, bottom: 0 }}
-          >
+          <LineChart data={points} margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+
             <XAxis
               dataKey="hole"
               type="number"
-              domain={[1, 18]}
-              ticks={Array.from({ length: 18 }, (_, i) => i + 1).filter(
-                (n) => n === 1 || n === 18 || n % tickEvery === 0
-              )}
+              domain={[0, isTournament ? Math.max(maxX, 18) : 18]}
+              ticks={xTicks}
+              tickFormatter={isTournament ? tournamentXFormatter : roundXFormatter}
               tick={{ fontSize: 11, fill: axisColor, fontFamily: 'Inter, system-ui' }}
               tickLine={false}
               axisLine={{ stroke: gridColor }}
-              label={{
-                value: 'Hole',
-                position: 'insideBottom',
-                offset: -2,
-                fontSize: 11,
-                fill: axisColor,
-              }}
+              label={
+                isTournament
+                  ? undefined
+                  : { value: 'Hole', position: 'insideBottom', offset: -2, fontSize: 11, fill: axisColor }
+              }
             />
+
             <YAxis
               tickFormatter={yAxisFormatter}
               domain={[yMin, yMax]}
@@ -201,35 +337,57 @@ export function ScoreChart({ entries, chartPlayers, isDark }: ScoreChartProps) {
               axisLine={false}
               width={36}
             />
+
+            {/* Even-par reference line */}
             <ReferenceLine
               y={0}
               stroke={refLineColor}
               strokeDasharray="5 4"
               strokeWidth={1}
               strokeOpacity={0.5}
-              label={{
-                value: 'E',
-                position: 'left',
-                fontSize: 10,
-                fill: refLineColor,
-                opacity: 0.7,
-              }}
+              label={{ value: 'E', position: 'left', fontSize: 10, fill: refLineColor, opacity: 0.7 }}
             />
+
+            {/* Round boundary lines for tournament view */}
+            {roundBoundaries.map((x) => (
+              <ReferenceLine
+                key={x}
+                x={x}
+                stroke={gridColor}
+                strokeWidth={1.5}
+                label={{
+                  value: `R${x / 18}`,
+                  position: 'top',
+                  fontSize: 9,
+                  fill: axisColor,
+                  offset: 4,
+                }}
+              />
+            ))}
+
             <Tooltip
               content={(props) => {
-                const holeIndex = (props.label as number) - 1
-                const holeName = HOLE_INFO[holeIndex]?.name ?? ''
+                const holeNum = props.label as number
+                let holeName = ''
+                if (isTournament) {
+                  const holeInRound = ((holeNum - 1) % 18)
+                  holeName = `R${Math.ceil(holeNum / 18)} • ${HOLE_INFO[holeInRound]?.name ?? ''}`
+                } else {
+                  holeName = holeNum === 0 ? 'Start' : (HOLE_INFO[holeNum - 1]?.name ?? '')
+                }
                 return (
                   <CustomTooltip
                     {...(props as { active?: boolean; payload?: TooltipPayloadItem[]; label?: number })}
                     players={chartPlayers}
                     holeName={holeName}
                     isDark={isDark}
+                    view={view}
                   />
                 )
               }}
               cursor={{ stroke: isDark ? '#4ade80' : '#006747', strokeWidth: 1, strokeDasharray: '3 3' }}
             />
+
             {chartPlayers.map((player) => (
               <Line
                 key={player.playerId}

@@ -159,21 +159,24 @@ function transformRealFeed(raw: RealScoresFeed) {
       }
     })
 
+  // Build track data for all completed rounds for top-10 players
   const top10 = leaderboard.slice(0, 10)
-  const tracks = top10.map((entry) => {
-    const player = data.player.find((p) => p.id === entry.player_id)
-    if (!player) return null
-    const rd = player[`round${currentRound}` as keyof RealPlayer] as RealRound
-    if (!rd) return null
-
-    const holes = pars.map((par, i) => ({
-      hole: i + 1,
-      score: rd.scores[i] ?? null,
-      par,
-    }))
-
-    return { player_id: entry.player_id, round: currentRound, holes }
-  }).filter(Boolean)
+  const tracks: { player_id: string; round: number; holes: { hole: number; score: number | null; par: number }[] }[] = []
+  for (let r = 1; r <= currentRound; r++) {
+    const rParsKey = `round${r}` as keyof typeof data.pars
+    const rPars = data.pars[rParsKey]?.length ? data.pars[rParsKey] : data.pars.round1
+    for (const entry of top10) {
+      const player = data.player.find((p) => p.id === entry.player_id)
+      if (!player) continue
+      const rd = player[`round${r}` as keyof RealPlayer] as RealRound
+      if (!rd?.scores?.some((s) => s !== null)) continue
+      tracks.push({
+        player_id: entry.player_id,
+        round: r,
+        holes: rPars.map((par, i) => ({ hole: i + 1, score: rd.scores[i] ?? null, par })),
+      })
+    }
+  }
 
   return {
     scores: {

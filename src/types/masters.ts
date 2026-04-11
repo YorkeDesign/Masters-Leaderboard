@@ -27,7 +27,7 @@ export interface RawLeaderboardEntry {
   total: number        // total to par for tournament
   today: number        // to par for current round
   thru: number | 'F'  // holes completed this round, or 'F'
-  rounds: number[]     // score per round (to par)
+  rounds: number[]     // score to par per completed round, e.g. [-5, -7, -7]
   status: 'active' | 'cut' | 'wd' | 'dq' | 'dns'
 }
 
@@ -80,8 +80,10 @@ export interface LeaderboardEntry {
   thru: number | 'F' | '-'
   thruDisplay: string       // "9", "F", "-"
   status: 'active' | 'cut' | 'wd' | 'dq' | 'dns'
-  track: HoleScore[] | null
-  previousPosition: number | null  // for movement calculation
+  rounds: number[]                        // score to par per round, e.g. [-5, -7, -7]
+  track: HoleScore[] | null               // current round hole-by-hole (convenience)
+  roundTracks: Record<number, HoleScore[]> // all completed rounds' hole-by-hole data
+  previousPosition: number | null
 }
 
 export interface TournamentState {

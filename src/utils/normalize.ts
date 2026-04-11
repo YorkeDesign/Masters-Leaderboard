@@ -22,7 +22,6 @@ function normalizeHoles(raw: RawTrackData): HoleScore[] {
     const strokes = rawHole?.score ?? null
     const scoreToPar = strokes != null ? strokes - info.par : null
 
-    // cumulative to par up to this hole
     let cumulativeToPar: number | null = null
     if (scoreToPar != null) {
       let running = 0
@@ -34,34 +33,36 @@ function normalizeHoles(raw: RawTrackData): HoleScore[] {
       }
     }
 
-    return {
-      hole: holeNum,
-      holeName: info.name,
-      par: info.par,
-      strokes,
-      scoreToPar,
-      cumulativeToPar,
-    }
+    return { hole: holeNum, holeName: info.name, par: info.par, strokes, scoreToPar, cumulativeToPar }
   })
 }
 
 export function normalizeTrackData(raw: RawTrackData): PlayerTrack {
-  return {
-    playerId: raw.player_id,
-    round: raw.round,
-    holes: normalizeHoles(raw),
-  }
+  return { playerId: raw.player_id, round: raw.round, holes: normalizeHoles(raw) }
 }
 
 function normalizeEntry(
   raw: RawLeaderboardEntry,
   players: RawPlayer[],
-  trackMap: Map<string, PlayerTrack>,
+  tracksByPlayerAndRound: Map<string, Map<number, PlayerTrack>>,
+  currentRound: number,
 ): LeaderboardEntry {
   const player = findPlayer(players, raw.player_id)
   const firstName = player?.first_name ?? 'Unknown'
   const lastName = player?.last_name ?? raw.player_id
-  const track = trackMap.get(raw.player_id) ?? null
+
+  const playerTracks = tracksByPlayerAndRound.get(raw.player_id)
+
+  // Build roundTracks: all completed rounds
+  const roundTracks: Record<number, HoleScore[]> = {}
+  if (playerTracks) {
+    for (const [round, pt] of playerTracks) {
+      roundTracks[round] = pt.holes
+    }
+  }
+
+  // Current round track (convenience field)
+  const track = playerTracks?.get(currentRound)?.holes ?? null
 
   return {
     position: raw.position,
@@ -87,7 +88,9 @@ function normalizeEntry(
     thru: raw.thru,
     thruDisplay: raw.thru === 'F' ? 'F' : raw.thru === 0 ? '-' : String(raw.thru),
     status: raw.status,
-    track: track?.holes ?? null,
+    rounds: raw.rounds,
+    track,
+    roundTracks,
     previousPosition: null,
   }
 }
@@ -96,12 +99,18 @@ export function normalizeLeaderboard(
   feed: RawScoresFeed,
   tracks: RawTrackData[],
 ): LeaderboardData {
-  const trackMap = new Map<string, PlayerTrack>(
-    tracks.map((t) => [t.player_id, normalizeTrackData(t)])
-  )
+  // Group tracks by playerId → round
+  const tracksByPlayerAndRound = new Map<string, Map<number, PlayerTrack>>()
+  for (const t of tracks) {
+    if (!tracksByPlayerAndRound.has(t.player_id)) {
+      tracksByPlayerAndRound.set(t.player_id, new Map())
+    }
+    tracksByPlayerAndRound.get(t.player_id)!.set(t.round, normalizeTrackData(t))
+  }
 
+  const currentRound = feed.tournament.current_round
   const entries = feed.leaderboard.map((raw) =>
-    normalizeEntry(raw, feed.players, trackMap)
+    normalizeEntry(raw, feed.players, tracksByPlayerAndRound, currentRound)
   )
 
   return {
