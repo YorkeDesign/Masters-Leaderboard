@@ -62,7 +62,13 @@ export default function App() {
 
   const chartEligible = data
     ? data.entries
-        .filter((e) => Object.keys(e.roundTracks).length > 0 && e.status === 'active')
+        .filter((e) => {
+          if (e.status !== 'active') return false
+          // Include if they have track data OR have started playing (thru > 0)
+          const hasTrack = Object.keys(e.roundTracks).length > 0
+          const hasStarted = typeof e.thru === 'number' ? e.thru > 0 : e.thru === 'F'
+          return hasTrack || hasStarted
+        })
         .slice(0, 10)
     : []
 

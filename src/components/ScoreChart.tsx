@@ -33,11 +33,17 @@ function buildRoundPoints(
   chartEntries: LeaderboardEntry[],
   round: number,
 ): ChartDataPoint[] {
-  const maxHoles = chartEntries.reduce((max, e) => {
+  // Determine furthest hole played — from track data or thru values
+  const maxHolesFromTrack = chartEntries.reduce((max, e) => {
     const track = e.roundTracks[round]
     if (!track) return max
     return Math.max(max, track.filter((h) => h.cumulativeToPar !== null).length)
   }, 0)
+  const maxHolesFromThru = chartEntries.reduce((max, e) => {
+    const thru = typeof e.thru === 'number' ? e.thru : (e.thru === 'F' ? 18 : 0)
+    return Math.max(max, thru)
+  }, 0)
+  const maxHoles = Math.max(maxHolesFromTrack, maxHolesFromThru)
 
   // x=0: each player starts at their tournament total going INTO this round
   const startPoint: ChartDataPoint = { hole: 0, holeName: 'Start' }
@@ -55,19 +61,18 @@ function buildRoundPoints(
       const priorTotal = e.rounds.slice(0, round - 1).reduce((s, v) => s + v, 0)
       const cum = e.roundTracks[round]?.[i]?.cumulativeToPar
       if (cum != null) {
-        // Player has scored this hole
+        // Have hole-by-hole data
         point[e.playerId] = priorTotal + cum
-      } else if (e.roundTracks[round]) {
-        // Player is in this round but hasn't reached this hole yet —
-        // carry forward their last known score so they show as a flat line
-        const lastPlayed = e.roundTracks[round]
-          .slice(0, i)
-          .reduce((last, h) => h.cumulativeToPar != null ? h.cumulativeToPar : last, null as number | null)
-        point[e.playerId] = lastPlayed != null ? priorTotal + lastPlayed : priorTotal
       } else {
-        // Player has no track data for this round at all —
-        // show flat line at their starting score so they're visible
-        point[e.playerId] = priorTotal
+        // No track data for this hole — check if player has reached it
+        const playerThru = typeof e.thru === 'number' ? e.thru : (e.thru === 'F' ? 18 : 0)
+        if (i + 1 <= playerThru) {
+          // Player has completed this hole but we lack hole-by-hole data —
+          // use their total from the leaderboard as best available
+          point[e.playerId] = e.total
+        } else {
+          point[e.playerId] = null
+        }
       }
     }
     points.push(point)
@@ -103,18 +108,7 @@ function buildTournamentPoints(chartEntries: LeaderboardEntry[]): ChartDataPoint
       for (const e of chartEntries) {
         const priorTotal = e.rounds.slice(0, r - 1).reduce((s, v) => s + v, 0)
         const h = e.roundTracks[r]?.[i]
-        if (h?.cumulativeToPar != null) {
-          point[e.playerId] = priorTotal + h.cumulativeToPar
-        } else if (e.roundTracks[r]) {
-          // Carry forward last known score in this round
-          const lastPlayed = e.roundTracks[r]
-            .slice(0, i)
-            .reduce((last, hole) => hole.cumulativeToPar != null ? hole.cumulativeToPar : last, null as number | null)
-          point[e.playerId] = lastPlayed != null ? priorTotal + lastPlayed : priorTotal
-        } else {
-          // No track data for this round — carry forward prior total
-          point[e.playerId] = priorTotal
-        }
+        point[e.playerId] = h?.cumulativeToPar != null ? priorTotal + h.cumulativeToPar : null
       }
       points.push(point)
     }
