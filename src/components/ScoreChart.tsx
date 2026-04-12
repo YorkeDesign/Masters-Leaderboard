@@ -222,9 +222,10 @@ function CustomTooltip({ active, payload, label, players, holeName, isDark, view
 // ─── Axis formatters ──────────────────────────────────────────────────────────
 
 function yAxisFormatter(value: number) {
-  if (value === 0) return 'E'
-  if (value > 0) return `+${value}`
-  return `${value}`
+  const v = Math.round(value)
+  if (v === 0) return 'E'
+  if (v > 0) return `+${v}`
+  return `${v}`
 }
 
 function roundXFormatter(value: number) {
