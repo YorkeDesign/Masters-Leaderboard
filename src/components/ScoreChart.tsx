@@ -30,7 +30,7 @@ type ViewMode = number | 'tournament'  // number = specific round, 'tournament' 
 // ─── Chart data builders ──────────────────────────────────────────────────────
 
 // Nudge overlapping values at each data point so all lines remain visible
-const OVERLAP_OFFSET = 0.15 // slight vertical offset per overlapping player
+const OVERLAP_OFFSET = 0.04 // line-thickness offset per overlapping player
 
 function spreadOverlaps(points: ChartDataPoint[], playerIds: string[]): ChartDataPoint[] {
   return points.map((point) => {
