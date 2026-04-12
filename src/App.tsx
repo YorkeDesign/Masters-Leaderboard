@@ -27,6 +27,10 @@ export default function App() {
     try { return localStorage.getItem('projection-bg') || '#030712' } catch { return '#030712' }
   })
 
+  const [aspectRatio, setAspectRatio] = useState<'16/9' | '4/3'>(() => {
+    try { return (localStorage.getItem('projection-aspect') as '16/9' | '4/3') || '16/9' } catch { return '16/9' }
+  })
+
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark)
     try { localStorage.setItem('projection-mode', String(isDark)) } catch { /* ignore */ }
@@ -35,6 +39,10 @@ export default function App() {
   useEffect(() => {
     try { localStorage.setItem('projection-bg', bgColor) } catch { /* ignore */ }
   }, [bgColor])
+
+  useEffect(() => {
+    try { localStorage.setItem('projection-aspect', aspectRatio) } catch { /* ignore */ }
+  }, [aspectRatio])
 
   const tournament = data?.tournament ?? {
     id: '',
@@ -73,6 +81,8 @@ export default function App() {
         onToggleDark={() => setIsDark((d) => !d)}
         bgColor={bgColor}
         onBgColorChange={setBgColor}
+        aspectRatio={aspectRatio}
+        onAspectRatioChange={setAspectRatio}
       />
 
       <main className="px-4 md:px-6 py-5 space-y-4">
@@ -88,11 +98,12 @@ export default function App() {
               chartPlayers={chartPlayers}
               currentRound={tournament.currentRound}
               isDark={isDark}
+              aspectRatio={aspectRatio}
             >
               <LeaderboardTable entries={data.entries} chartPlayers={chartPlayers} />
             </ScoreChart>
 
-            <BiggestMovers entries={data.entries} />
+            {!isDark && <BiggestMovers entries={data.entries} />}
 
             <div className="pb-8 text-center text-[11px] text-gray-300 dark:text-gray-600 font-sans">
               Data from Masters.com public feeds • Unofficial

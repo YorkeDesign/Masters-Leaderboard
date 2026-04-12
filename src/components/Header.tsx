@@ -20,6 +20,8 @@ interface HeaderProps {
   onToggleDark: () => void
   bgColor: string
   onBgColorChange: (color: string) => void
+  aspectRatio: '16/9' | '4/3'
+  onAspectRatioChange: (ratio: '16/9' | '4/3') => void
 }
 
 export function Header({
@@ -33,6 +35,8 @@ export function Header({
   onToggleDark,
   bgColor,
   onBgColorChange,
+  aspectRatio,
+  onAspectRatioChange,
 }: HeaderProps) {
   const statusLabel =
     status === 'pre'
@@ -126,26 +130,35 @@ export function Header({
 
                 <span className="w-px h-4 bg-green-600/40 mx-0.5" />
 
-                {/* Fullscreen */}
-                <button
-                  onClick={() => {
-                    if (document.fullscreenElement) {
-                      document.exitFullscreen()
-                    } else {
-                      document.documentElement.requestFullscreen()
-                    }
-                  }}
-                  title="Toggle fullscreen"
-                  className="flex items-center gap-1 text-[10px] text-green-200 hover:text-white transition-colors px-1.5 py-0.5 rounded border border-green-600/40 hover:border-green-400/60"
-                >
-                  <svg className="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="1,5 1,1 5,1" />
-                    <polyline points="11,1 15,1 15,5" />
-                    <polyline points="15,11 15,15 11,15" />
-                    <polyline points="5,15 1,15 1,11" />
-                  </svg>
-                  Full
-                </button>
+                {/* Fullscreen with aspect ratio options */}
+                {(['16/9', '4/3'] as const).map((ratio) => {
+                  const isActive = aspectRatio === ratio
+                  return (
+                    <button
+                      key={ratio}
+                      onClick={() => {
+                        onAspectRatioChange(ratio)
+                        if (!document.fullscreenElement) {
+                          document.documentElement.requestFullscreen()
+                        }
+                      }}
+                      title={`Fullscreen ${ratio}`}
+                      className={`flex items-center gap-1 text-[10px] transition-colors px-1.5 py-0.5 rounded border ${
+                        isActive
+                          ? 'text-masters-gold border-masters-gold/60'
+                          : 'text-green-200 hover:text-white border-green-600/40 hover:border-green-400/60'
+                      }`}
+                    >
+                      <svg className="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="1,5 1,1 5,1" />
+                        <polyline points="11,1 15,1 15,5" />
+                        <polyline points="15,11 15,15 11,15" />
+                        <polyline points="5,15 1,15 1,11" />
+                      </svg>
+                      {ratio.replace('/', ':')}
+                    </button>
+                  )
+                })}
 
                 {/* Popup window */}
                 <button

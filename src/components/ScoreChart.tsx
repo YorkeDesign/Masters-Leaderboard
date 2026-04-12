@@ -18,6 +18,7 @@ interface ScoreChartProps {
   chartPlayers: ChartPlayer[]
   currentRound: number
   isDark: boolean
+  aspectRatio?: '16/9' | '4/3'
   children?: React.ReactNode
 }
 
@@ -197,7 +198,7 @@ function tournamentXFormatter(value: number) {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export function ScoreChart({ entries, chartPlayers, currentRound, isDark, children }: ScoreChartProps) {
+export function ScoreChart({ entries, chartPlayers, currentRound, isDark, aspectRatio = '16/9', children }: ScoreChartProps) {
   const playerIds = new Set(chartPlayers.map((p) => p.playerId))
   const chartEntries = entries.filter((e) => playerIds.has(e.playerId))
 
@@ -280,7 +281,7 @@ export function ScoreChart({ entries, chartPlayers, currentRound, isDark, childr
 
   return (
     <div
-      className="card overflow-hidden flex flex-col lg:aspect-video"
+      className={`card overflow-hidden flex flex-col ${aspectRatio === '4/3' ? 'lg:[aspect-ratio:4/3]' : 'lg:aspect-video'}`}
     >
       {/* Header with view selector */}
       <div className="px-4 pt-4 pb-3 border-b border-gray-100 dark:border-gray-700 shrink-0">
