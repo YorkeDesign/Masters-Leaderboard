@@ -43,21 +43,16 @@ export function LeaderboardTable({ entries, chartPlayers }: LeaderboardTableProp
   const display = [...active, ...nonActive]
 
   return (
-    <div className="card overflow-hidden">
-      <div className="px-4 pt-4 pb-2 border-b border-gray-100 dark:border-gray-700">
-        <h2 className="font-serif text-lg text-masters-dark-green dark:text-green-400">Leaderboard</h2>
-        <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">— chart key</p>
-      </div>
-
-      <div className="overflow-x-auto">
+    <div className="h-full flex flex-col">
+      <div className="overflow-y-auto flex-1">
         <table className="w-full text-sm">
-          <thead>
-            <tr className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 border-b border-gray-100 dark:border-gray-700">
-              <th className="text-left pl-3 pr-1 py-2 w-6" aria-label="Chart color" />
-              <th className="text-left px-1 py-2 w-10">Pos</th>
-              <th className="text-left px-2 py-2">Player</th>
-              <th className="text-right px-2 py-2 w-12">Tot</th>
-              <th className="text-right px-2 py-2 w-12">Thru</th>
+          <thead className="sticky top-0 z-10 bg-white dark:bg-gray-900">
+            <tr className="text-[9px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 border-b border-gray-100 dark:border-gray-700">
+              <th className="text-left pl-2 pr-0.5 py-1.5 w-5" aria-label="Chart color" />
+              <th className="text-left px-0.5 py-1.5 w-8">Pos</th>
+              <th className="text-left px-1 py-1.5">Player</th>
+              <th className="text-right px-1 py-1.5 w-10">Tot</th>
+              <th className="text-right pl-1 pr-2 py-1.5 w-10">Thru</th>
             </tr>
           </thead>
           <tbody>
@@ -77,26 +72,26 @@ export function LeaderboardTable({ entries, chartPlayers }: LeaderboardTableProp
                       : 'bg-white dark:bg-gray-900'
                   }`}
                 >
-                  {/* Chart color dot (legend key) */}
-                  <td className="pl-3 pr-1 py-2.5 text-left">
+                  {/* Chart color dot */}
+                  <td className="pl-2 pr-0.5 py-1 text-left">
                     {chartPlayer ? (
                       <span
                         className="inline-block rounded-full shrink-0"
                         style={{
                           backgroundColor: chartPlayer.color,
-                          width: chartPlayer.isLeader ? 10 : 8,
-                          height: chartPlayer.isLeader ? 10 : 8,
+                          width: chartPlayer.isLeader ? 8 : 6,
+                          height: chartPlayer.isLeader ? 8 : 6,
                         }}
                       />
                     ) : (
-                      <span className="inline-block w-2 h-2 rounded-full bg-gray-200 shrink-0" />
+                      <span className="inline-block w-1.5 h-1.5 rounded-full bg-gray-200 shrink-0" />
                     )}
                   </td>
 
                   {/* Position */}
-                  <td className="px-1 py-2.5 text-left">
+                  <td className="px-0.5 py-1 text-left">
                     <span
-                      className={`font-semibold tabular-nums text-xs ${
+                      className={`font-semibold tabular-nums text-[11px] ${
                         isLeader ? 'text-masters-green dark:text-green-400' : 'text-gray-500 dark:text-gray-400'
                       }`}
                     >
@@ -109,24 +104,23 @@ export function LeaderboardTable({ entries, chartPlayers }: LeaderboardTableProp
                   </td>
 
                   {/* Player name */}
-                  <td className="px-2 py-2.5">
+                  <td className="px-1 py-1">
                     <div
-                      className={`text-xs font-medium truncate ${
+                      className={`text-[11px] font-medium truncate leading-tight ${
                         isLeader ? 'text-masters-dark-green dark:text-green-300' : 'text-gray-800 dark:text-gray-200'
                       }`}
                     >
                       {entry.firstName[0]}. {entry.lastName}
                     </div>
-                    <div className="text-[10px] text-gray-400 dark:text-gray-500 font-mono">{entry.country}</div>
                   </td>
 
                   {/* Total */}
-                  <td className="px-2 py-2.5 text-right font-mono tabular-nums text-xs">
+                  <td className="px-1 py-1 text-right font-mono tabular-nums text-[11px]">
                     <ScoreCell display={entry.totalDisplay} status={entry.totalStatus} />
                   </td>
 
                   {/* Thru */}
-                  <td className="px-2 py-2.5 text-right text-xs text-gray-400 dark:text-gray-500 font-mono tabular-nums">
+                  <td className="pl-1 pr-2 py-1 text-right text-[11px] text-gray-400 dark:text-gray-500 font-mono tabular-nums">
                     {entry.thruDisplay}
                   </td>
                 </tr>

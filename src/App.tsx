@@ -11,10 +11,7 @@ import type { ChartPlayer } from './types/masters'
 function LoadingSkeleton() {
   return (
     <div className="px-4 md:px-6 py-6 space-y-4">
-      <div className="flex gap-4">
-        <div className="card flex-1 h-80 animate-pulse bg-gray-100 dark:bg-gray-800" />
-        <div className="card w-72 h-80 animate-pulse bg-gray-100 dark:bg-gray-800" />
-      </div>
+      <div className="card aspect-video animate-pulse bg-gray-100 dark:bg-gray-800" />
     </div>
   )
 }
@@ -72,20 +69,15 @@ export default function App() {
           <TournamentOffline error={error} onRetry={refresh} />
         ) : data ? (
           <>
-            {/* Chart + leaderboard side by side */}
-            <div className="flex flex-col lg:flex-row gap-4 items-start">
-              <div className="flex-1 min-w-0">
-                <ScoreChart
-                  entries={data.entries}
-                  chartPlayers={chartPlayers}
-                  currentRound={tournament.currentRound}
-                  isDark={isDark}
-                />
-              </div>
-              <div className="w-full lg:w-72 xl:w-80 shrink-0">
-                <LeaderboardTable entries={data.entries} chartPlayers={chartPlayers} />
-              </div>
-            </div>
+            {/* Combined chart + leaderboard card */}
+            <ScoreChart
+              entries={data.entries}
+              chartPlayers={chartPlayers}
+              currentRound={tournament.currentRound}
+              isDark={isDark}
+            >
+              <LeaderboardTable entries={data.entries} chartPlayers={chartPlayers} />
+            </ScoreChart>
 
             <BiggestMovers entries={data.entries} />
 

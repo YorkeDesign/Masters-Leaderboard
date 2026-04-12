@@ -130,6 +130,10 @@ PORT=3001
 MASTERS_YEAR=2026
 ```
 
+## Development Rules
+
+- **Always commit and push after completing changes.** The site auto-deploys to Cloudflare Pages via GitHub Actions on push to `main`. Local-only changes are not visible to users — always commit and push when work is done.
+
 ## Data Source Notes
 
 - Masters.com feeds are only active during tournament week (Thu–Sun of Masters week)

@@ -18,6 +18,7 @@ interface ScoreChartProps {
   chartPlayers: ChartPlayer[]
   currentRound: number
   isDark: boolean
+  children?: React.ReactNode
 }
 
 // ─── View modes ───────────────────────────────────────────────────────────────
@@ -196,7 +197,7 @@ function tournamentXFormatter(value: number) {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export function ScoreChart({ entries, chartPlayers, currentRound, isDark }: ScoreChartProps) {
+export function ScoreChart({ entries, chartPlayers, currentRound, isDark, children }: ScoreChartProps) {
   const playerIds = new Set(chartPlayers.map((p) => p.playerId))
   const chartEntries = entries.filter((e) => playerIds.has(e.playerId))
 
@@ -278,9 +279,9 @@ export function ScoreChart({ entries, chartPlayers, currentRound, isDark }: Scor
     : `Round ${view} score to par, hole by hole`
 
   return (
-    <div className="card overflow-hidden">
+    <div className="card overflow-hidden flex flex-col lg:aspect-video">
       {/* Header with view selector */}
-      <div className="px-4 pt-4 pb-3 border-b border-gray-100 dark:border-gray-700">
+      <div className="px-4 pt-4 pb-3 border-b border-gray-100 dark:border-gray-700 shrink-0">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
             <h2 className="font-serif text-lg text-masters-dark-green dark:text-green-400">
@@ -328,102 +329,112 @@ export function ScoreChart({ entries, chartPlayers, currentRound, isDark }: Scor
         </div>
       </div>
 
-      <div className="px-2 pt-4 pb-2">
-        <ResponsiveContainer width="100%" height={340}>
-          <LineChart data={points} margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+      {/* Chart + leaderboard side by side on desktop, stacked on mobile */}
+      <div className="flex flex-col lg:flex-row flex-1 min-h-0">
+        <div className="flex-1 min-w-0 px-2 pt-4 pb-2 h-[300px] lg:h-auto">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={points} margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
 
-            <XAxis
-              dataKey="hole"
-              type="number"
-              domain={[0, isTournament ? Math.max(maxX, 18) : 18]}
-              ticks={xTicks}
-              tickFormatter={isTournament ? tournamentXFormatter : roundXFormatter}
-              tick={{ fontSize: 11, fill: axisColor, fontFamily: 'Inter, system-ui' }}
-              tickLine={false}
-              axisLine={{ stroke: gridColor }}
-              label={
-                isTournament
-                  ? undefined
-                  : { value: 'Hole', position: 'insideBottom', offset: -2, fontSize: 11, fill: axisColor }
-              }
-            />
-
-            <YAxis
-              reversed
-              tickFormatter={yAxisFormatter}
-              domain={[yMin, yMax]}
-              tick={{ fontSize: 11, fill: axisColor, fontFamily: 'Inter, system-ui' }}
-              tickLine={false}
-              axisLine={false}
-              width={36}
-            />
-
-            {/* Even-par reference line */}
-            <ReferenceLine
-              y={0}
-              stroke={refLineColor}
-              strokeDasharray="5 4"
-              strokeWidth={1}
-              strokeOpacity={0.5}
-              label={{ value: 'E', position: 'left', fontSize: 10, fill: refLineColor, opacity: 0.7 }}
-            />
-
-            {/* Round boundary lines for tournament view */}
-            {roundBoundaries.map((x) => (
-              <ReferenceLine
-                key={x}
-                x={x}
-                stroke={gridColor}
-                strokeWidth={1.5}
-                label={{
-                  value: `R${x / 18}`,
-                  position: 'top',
-                  fontSize: 9,
-                  fill: axisColor,
-                  offset: 4,
-                }}
-              />
-            ))}
-
-            <Tooltip
-              content={(props) => {
-                const holeNum = props.label as number
-                let holeName = ''
-                if (isTournament) {
-                  const holeInRound = ((holeNum - 1) % 18)
-                  holeName = `R${Math.ceil(holeNum / 18)} • ${HOLE_INFO[holeInRound]?.name ?? ''}`
-                } else {
-                  holeName = holeNum === 0 ? 'Start' : (HOLE_INFO[holeNum - 1]?.name ?? '')
+              <XAxis
+                dataKey="hole"
+                type="number"
+                domain={[0, isTournament ? Math.max(maxX, 18) : 18]}
+                ticks={xTicks}
+                tickFormatter={isTournament ? tournamentXFormatter : roundXFormatter}
+                tick={{ fontSize: 11, fill: axisColor, fontFamily: 'Inter, system-ui' }}
+                tickLine={false}
+                axisLine={{ stroke: gridColor }}
+                label={
+                  isTournament
+                    ? undefined
+                    : { value: 'Hole', position: 'insideBottom', offset: -2, fontSize: 11, fill: axisColor }
                 }
-                return (
-                  <CustomTooltip
-                    {...(props as { active?: boolean; payload?: TooltipPayloadItem[]; label?: number })}
-                    players={chartPlayers}
-                    holeName={holeName}
-                    isDark={isDark}
-                    view={view}
-                  />
-                )
-              }}
-              cursor={{ stroke: isDark ? '#4ade80' : '#006747', strokeWidth: 1, strokeDasharray: '3 3' }}
-            />
-
-            {chartPlayers.map((player) => (
-              <Line
-                key={player.playerId}
-                type={curved ? 'monotone' : 'linear'}
-                dataKey={player.playerId}
-                stroke={player.color}
-                strokeWidth={player.isLeader ? 2.5 : 1.5}
-                dot={false}
-                activeDot={{ r: 4, strokeWidth: 0 }}
-                connectNulls={false}
-                name={player.displayName}
               />
-            ))}
-          </LineChart>
-        </ResponsiveContainer>
+
+              <YAxis
+                reversed
+                tickFormatter={yAxisFormatter}
+                domain={[yMin, yMax]}
+                tick={{ fontSize: 11, fill: axisColor, fontFamily: 'Inter, system-ui' }}
+                tickLine={false}
+                axisLine={false}
+                width={36}
+              />
+
+              {/* Even-par reference line */}
+              <ReferenceLine
+                y={0}
+                stroke={refLineColor}
+                strokeDasharray="5 4"
+                strokeWidth={1}
+                strokeOpacity={0.5}
+                label={{ value: 'E', position: 'left', fontSize: 10, fill: refLineColor, opacity: 0.7 }}
+              />
+
+              {/* Round boundary lines for tournament view */}
+              {roundBoundaries.map((x) => (
+                <ReferenceLine
+                  key={x}
+                  x={x}
+                  stroke={gridColor}
+                  strokeWidth={1.5}
+                  label={{
+                    value: `R${x / 18}`,
+                    position: 'top',
+                    fontSize: 9,
+                    fill: axisColor,
+                    offset: 4,
+                  }}
+                />
+              ))}
+
+              <Tooltip
+                content={(props) => {
+                  const holeNum = props.label as number
+                  let holeName = ''
+                  if (isTournament) {
+                    const holeInRound = ((holeNum - 1) % 18)
+                    holeName = `R${Math.ceil(holeNum / 18)} • ${HOLE_INFO[holeInRound]?.name ?? ''}`
+                  } else {
+                    holeName = holeNum === 0 ? 'Start' : (HOLE_INFO[holeNum - 1]?.name ?? '')
+                  }
+                  return (
+                    <CustomTooltip
+                      {...(props as { active?: boolean; payload?: TooltipPayloadItem[]; label?: number })}
+                      players={chartPlayers}
+                      holeName={holeName}
+                      isDark={isDark}
+                      view={view}
+                    />
+                  )
+                }}
+                cursor={{ stroke: isDark ? '#4ade80' : '#006747', strokeWidth: 1, strokeDasharray: '3 3' }}
+              />
+
+              {chartPlayers.map((player) => (
+                <Line
+                  key={player.playerId}
+                  type={curved ? 'monotone' : 'linear'}
+                  dataKey={player.playerId}
+                  stroke={player.color}
+                  strokeWidth={player.isLeader ? 2.5 : 1.5}
+                  dot={false}
+                  activeDot={{ r: 4, strokeWidth: 0 }}
+                  connectNulls={false}
+                  name={player.displayName}
+                />
+              ))}
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Inline leaderboard */}
+        {children && (
+          <div className="w-full lg:w-60 xl:w-64 shrink-0 border-t lg:border-t-0 lg:border-l border-gray-100 dark:border-gray-700 overflow-y-auto">
+            {children}
+          </div>
+        )}
       </div>
     </div>
   )
