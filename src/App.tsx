@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useLeaderboard } from './hooks/useLeaderboard'
 import { Header } from './components/Header'
 import { ScoreChart } from './components/ScoreChart'
@@ -52,22 +52,34 @@ export default function App() {
     status: 'active' as const,
   }
 
-  // Compute chart player colors once — shared by chart and leaderboard
+  // Stable color assignment — once a player gets a color index, they keep it
+  const colorMapRef = useRef(new Map<string, number>())
+  const nextIndexRef = useRef(0)
+
   const palette = isDark
     ? (lineStyle === 'vivid' ? PLAYER_COLORS_VIVID : PLAYER_COLORS_CLASSIC)
     : PLAYER_COLORS
 
-  const chartPlayers: ChartPlayer[] = data
+  const chartEligible = data
     ? data.entries
-        .filter((e) => e.track && e.status === 'active')
+        .filter((e) => Object.keys(e.roundTracks).length > 0 && e.status === 'active')
         .slice(0, 10)
-        .map((e, i) => ({
-          playerId: e.playerId,
-          displayName: e.displayName,
-          color: palette[i % palette.length],
-          isLeader: i === 0,
-        }))
     : []
+
+  // Assign stable color indices
+  for (const e of chartEligible) {
+    if (!colorMapRef.current.has(e.playerId)) {
+      colorMapRef.current.set(e.playerId, nextIndexRef.current % palette.length)
+      nextIndexRef.current++
+    }
+  }
+
+  const chartPlayers: ChartPlayer[] = chartEligible.map((e) => ({
+    playerId: e.playerId,
+    displayName: e.displayName,
+    color: palette[colorMapRef.current.get(e.playerId)!],
+    isLeader: e.position === 1,
+  }))
 
   return (
     <div
