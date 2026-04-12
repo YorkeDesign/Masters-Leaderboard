@@ -54,7 +54,21 @@ function buildRoundPoints(
     for (const e of chartEntries) {
       const priorTotal = e.rounds.slice(0, round - 1).reduce((s, v) => s + v, 0)
       const cum = e.roundTracks[round]?.[i]?.cumulativeToPar
-      point[e.playerId] = cum != null ? priorTotal + cum : null
+      if (cum != null) {
+        // Player has scored this hole
+        point[e.playerId] = priorTotal + cum
+      } else if (e.roundTracks[round]) {
+        // Player is in this round but hasn't reached this hole yet —
+        // carry forward their last known score so they show as a flat line
+        const lastPlayed = e.roundTracks[round]
+          .slice(0, i)
+          .reduce((last, h) => h.cumulativeToPar != null ? h.cumulativeToPar : last, null as number | null)
+        point[e.playerId] = lastPlayed != null ? priorTotal + lastPlayed : priorTotal
+      } else {
+        // Player has no track data for this round at all —
+        // show flat line at their starting score so they're visible
+        point[e.playerId] = priorTotal
+      }
     }
     points.push(point)
   }
@@ -87,12 +101,19 @@ function buildTournamentPoints(chartEntries: LeaderboardEntry[]): ChartDataPoint
       const absHole = (r - 1) * 18 + (i + 1)
       const point: ChartDataPoint = { hole: absHole, holeName: `R${r} H${i + 1}` }
       for (const e of chartEntries) {
+        const priorTotal = e.rounds.slice(0, r - 1).reduce((s, v) => s + v, 0)
         const h = e.roundTracks[r]?.[i]
         if (h?.cumulativeToPar != null) {
-          const priorTotal = e.rounds.slice(0, r - 1).reduce((s, v) => s + v, 0)
           point[e.playerId] = priorTotal + h.cumulativeToPar
+        } else if (e.roundTracks[r]) {
+          // Carry forward last known score in this round
+          const lastPlayed = e.roundTracks[r]
+            .slice(0, i)
+            .reduce((last, hole) => hole.cumulativeToPar != null ? hole.cumulativeToPar : last, null as number | null)
+          point[e.playerId] = lastPlayed != null ? priorTotal + lastPlayed : priorTotal
         } else {
-          point[e.playerId] = null
+          // No track data for this round — carry forward prior total
+          point[e.playerId] = priorTotal
         }
       }
       points.push(point)
