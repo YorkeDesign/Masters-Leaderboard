@@ -9,7 +9,7 @@ import {
   ReferenceLine,
   ResponsiveContainer,
 } from 'recharts'
-import { HOLE_INFO, PLAYER_COLORS_VIVID, PLAYER_COLORS_CLASSIC } from '../config/api'
+import { HOLE_INFO } from '../config/api'
 import { formatScore } from '../utils/format'
 import type { LeaderboardEntry, ChartPlayer, ChartDataPoint } from '../types/masters'
 
@@ -493,10 +493,8 @@ export function ScoreChart({ entries, chartPlayers, currentRound, isDark, fillHe
                 cursor={{ stroke: isDark ? '#4ade80' : '#006747', strokeWidth: 1, strokeDasharray: '3 3' }}
               />
 
-              {chartPlayers.map((player, i) => {
-                const darkPalette = lineStyle === 'vivid' ? PLAYER_COLORS_VIVID : PLAYER_COLORS_CLASSIC
-                const darkColor = darkPalette[i % darkPalette.length]
-                const lineColor = isDark ? darkColor : player.color
+              {chartPlayers.map((player) => {
+                const lineColor = player.color
                 const lineWidth = isDark
                   ? (player.isLeader ? 3.5 : 2.5)
                   : (player.isLeader ? 2.5 : 1.5)
