@@ -27,9 +27,6 @@ export default function App() {
     try { return localStorage.getItem('projection-bg') || '#030712' } catch { return '#030712' }
   })
 
-  const [aspectRatio, setAspectRatio] = useState<'16/9' | '4/3'>(() => {
-    try { return (localStorage.getItem('projection-aspect') as '16/9' | '4/3') || '16/9' } catch { return '16/9' }
-  })
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark)
@@ -40,9 +37,6 @@ export default function App() {
     try { localStorage.setItem('projection-bg', bgColor) } catch { /* ignore */ }
   }, [bgColor])
 
-  useEffect(() => {
-    try { localStorage.setItem('projection-aspect', aspectRatio) } catch { /* ignore */ }
-  }, [aspectRatio])
 
   const tournament = data?.tournament ?? {
     id: '',
@@ -67,7 +61,9 @@ export default function App() {
 
   return (
     <div
-      className="min-h-screen bg-masters-cream transition-colors duration-200"
+      className={`bg-masters-cream transition-colors duration-200 ${
+        isDark ? 'h-screen flex flex-col overflow-hidden' : 'min-h-screen'
+      }`}
       style={isDark ? { backgroundColor: bgColor, '--card-bg': bgColor } as React.CSSProperties : undefined}
     >
       <Header
@@ -81,11 +77,9 @@ export default function App() {
         onToggleDark={() => setIsDark((d) => !d)}
         bgColor={bgColor}
         onBgColorChange={setBgColor}
-        aspectRatio={aspectRatio}
-        onAspectRatioChange={setAspectRatio}
       />
 
-      <main className="px-4 md:px-6 py-5 space-y-4">
+      <main className={`px-4 md:px-6 py-5 space-y-4 ${isDark ? 'flex-1 min-h-0 flex flex-col' : ''}`}>
         {isLoading ? (
           <LoadingSkeleton />
         ) : error && !data ? (
@@ -98,16 +92,18 @@ export default function App() {
               chartPlayers={chartPlayers}
               currentRound={tournament.currentRound}
               isDark={isDark}
-              aspectRatio={aspectRatio}
+              fillHeight={isDark}
             >
               <LeaderboardTable entries={data.entries} chartPlayers={chartPlayers} />
             </ScoreChart>
 
             {!isDark && <BiggestMovers entries={data.entries} />}
 
-            <div className="pb-8 text-center text-[11px] text-gray-300 dark:text-gray-600 font-sans">
-              Data from Masters.com public feeds • Unofficial
-            </div>
+            {!isDark && (
+              <div className="pb-8 text-center text-[11px] text-gray-300 font-sans">
+                Data from Masters.com public feeds • Unofficial
+              </div>
+            )}
           </>
         ) : null}
       </main>

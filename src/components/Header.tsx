@@ -20,8 +20,6 @@ interface HeaderProps {
   onToggleDark: () => void
   bgColor: string
   onBgColorChange: (color: string) => void
-  aspectRatio: '16/9' | '4/3'
-  onAspectRatioChange: (ratio: '16/9' | '4/3') => void
 }
 
 export function Header({
@@ -35,8 +33,6 @@ export function Header({
   onToggleDark,
   bgColor,
   onBgColorChange,
-  aspectRatio,
-  onAspectRatioChange,
 }: HeaderProps) {
   const statusLabel =
     status === 'pre'
@@ -130,58 +126,54 @@ export function Header({
 
                 <span className="w-px h-4 bg-green-600/40 mx-0.5" />
 
-                {/* Fullscreen with aspect ratio options */}
-                {(['16/9', '4/3'] as const).map((ratio) => {
-                  const isActive = aspectRatio === ratio
-                  return (
-                    <button
-                      key={ratio}
-                      onClick={() => {
-                        onAspectRatioChange(ratio)
-                        if (!document.fullscreenElement) {
-                          document.documentElement.requestFullscreen()
-                        }
-                      }}
-                      title={`Fullscreen ${ratio}`}
-                      className={`flex items-center gap-1 text-[10px] transition-colors px-1.5 py-0.5 rounded border ${
-                        isActive
-                          ? 'text-masters-gold border-masters-gold/60'
-                          : 'text-green-200 hover:text-white border-green-600/40 hover:border-green-400/60'
-                      }`}
-                    >
-                      <svg className="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="1,5 1,1 5,1" />
-                        <polyline points="11,1 15,1 15,5" />
-                        <polyline points="15,11 15,15 11,15" />
-                        <polyline points="5,15 1,15 1,11" />
-                      </svg>
-                      {ratio.replace('/', ':')}
-                    </button>
-                  )
-                })}
-
-                {/* Popup window */}
+                {/* Fullscreen */}
                 <button
                   onClick={() => {
-                    const w = Math.round(screen.width * 0.8)
-                    const h = Math.round(screen.height * 0.8)
-                    const left = Math.round((screen.width - w) / 2)
-                    const top = Math.round((screen.height - h) / 2)
-                    window.open(
-                      window.location.href,
-                      '_blank',
-                      `width=${w},height=${h},left=${left},top=${top},menubar=no,toolbar=no,location=no,status=no`
-                    )
+                    if (document.fullscreenElement) {
+                      document.exitFullscreen()
+                    } else {
+                      document.documentElement.requestFullscreen()
+                    }
                   }}
-                  title="Open in resizable popup window"
+                  title="Toggle fullscreen"
                   className="flex items-center gap-1 text-[10px] text-green-200 hover:text-white transition-colors px-1.5 py-0.5 rounded border border-green-600/40 hover:border-green-400/60"
                 >
                   <svg className="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="2" y="2" width="12" height="12" rx="1.5" />
-                    <line x1="2" y1="5" x2="14" y2="5" />
+                    <polyline points="1,5 1,1 5,1" />
+                    <polyline points="11,1 15,1 15,5" />
+                    <polyline points="15,11 15,15 11,15" />
+                    <polyline points="5,15 1,15 1,11" />
                   </svg>
-                  Pop
+                  Full
                 </button>
+
+                {/* Popup windows at specific aspect ratios */}
+                {(['16/9', '4/3'] as const).map((ratio) => (
+                  <button
+                    key={ratio}
+                    onClick={() => {
+                      const [rw, rh] = ratio.split('/').map(Number)
+                      const maxH = Math.round(screen.height * 0.85)
+                      const h = maxH
+                      const w = Math.round(h * (rw / rh))
+                      const left = Math.round((screen.width - w) / 2)
+                      const top = Math.round((screen.height - h) / 2)
+                      window.open(
+                        window.location.href,
+                        '_blank',
+                        `width=${w},height=${h},left=${left},top=${top},menubar=no,toolbar=no,location=no,status=no`
+                      )
+                    }}
+                    title={`Open ${ratio.replace('/', ':')} popup window`}
+                    className="flex items-center gap-1 text-[10px] text-green-200 hover:text-white transition-colors px-1.5 py-0.5 rounded border border-green-600/40 hover:border-green-400/60"
+                  >
+                    <svg className="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="2" y="2" width="12" height="12" rx="1.5" />
+                      <line x1="2" y1="5" x2="14" y2="5" />
+                    </svg>
+                    {ratio.replace('/', ':')}
+                  </button>
+                ))}
               </div>
             )}
 
