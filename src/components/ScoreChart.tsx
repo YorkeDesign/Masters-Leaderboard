@@ -29,6 +29,34 @@ type ViewMode = number | 'tournament'  // number = specific round, 'tournament' 
 
 // ─── Chart data builders ──────────────────────────────────────────────────────
 
+// Nudge overlapping values at each data point so all lines remain visible
+const OVERLAP_OFFSET = 0.15 // slight vertical offset per overlapping player
+
+function spreadOverlaps(points: ChartDataPoint[], playerIds: string[]): ChartDataPoint[] {
+  return points.map((point) => {
+    const spread = { ...point }
+    // Group players by their value at this point
+    const byValue = new Map<number, string[]>()
+    for (const id of playerIds) {
+      const val = spread[id]
+      if (val == null) continue
+      const rounded = val as number
+      const key = Math.round(rounded * 1000) // group values within floating point tolerance
+      if (!byValue.has(key)) byValue.set(key, [])
+      byValue.get(key)!.push(id)
+    }
+    // Apply offsets to groups with 2+ players
+    for (const group of byValue.values()) {
+      if (group.length < 2) continue
+      const mid = (group.length - 1) / 2
+      for (let g = 0; g < group.length; g++) {
+        spread[group[g]] = (spread[group[g]] as number) + (g - mid) * OVERLAP_OFFSET
+      }
+    }
+    return spread
+  })
+}
+
 function buildRoundPoints(
   chartEntries: LeaderboardEntry[],
   round: number,
@@ -62,14 +90,10 @@ function buildRoundPoints(
       const priorTotal = e.rounds.slice(0, round - 1).reduce((s, v) => s + v, 0)
       const cum = e.roundTracks[round]?.[i]?.cumulativeToPar
       if (cum != null) {
-        // Have hole-by-hole data
         point[e.playerId] = priorTotal + cum
       } else {
-        // No track data for this hole — check if player has reached it
         const playerThru = typeof e.thru === 'number' ? e.thru : (e.thru === 'F' ? 18 : 0)
         if (i + 1 <= playerThru) {
-          // Player has completed this hole but we lack hole-by-hole data —
-          // use their total from the leaderboard as best available
           point[e.playerId] = e.total
         } else {
           point[e.playerId] = null
@@ -78,7 +102,8 @@ function buildRoundPoints(
     }
     points.push(point)
   }
-  return points
+
+  return spreadOverlaps(points, chartEntries.map((e) => e.playerId))
 }
 
 function buildTournamentPoints(chartEntries: LeaderboardEntry[]): ChartDataPoint[] {
@@ -114,7 +139,7 @@ function buildTournamentPoints(chartEntries: LeaderboardEntry[]): ChartDataPoint
       points.push(point)
     }
   }
-  return points
+  return spreadOverlaps(points, chartEntries.map((e) => e.playerId))
 }
 
 // ─── Custom tooltip ───────────────────────────────────────────────────────────
@@ -163,7 +188,7 @@ function CustomTooltip({ active, payload, label, players, holeName, isDark, view
       </p>
       {sorted.map((item) => {
         const player = players.find((p) => p.playerId === item.dataKey)
-        const score = item.value as number
+        const score = Math.round(item.value as number) // round off overlap offset
         const isUnder = score < 0
         const isOver = score > 0
         return (
