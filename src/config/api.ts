@@ -35,9 +35,9 @@ export const HOLE_INFO: { name: string; par: number }[] = [
 
 export const COURSE_PAR = HOLE_INFO.reduce((sum, h) => sum + h.par, 0) // 72
 
-// Chart color palette — curated for readability on cream background
+// Chart color palettes — 20 unique colors each for top-20 player assignment
 export const PLAYER_COLORS = [
-  '#006747', // masters green (leader)
+  '#006747', // masters green
   '#1E40AF', // blue
   '#9333EA', // purple
   '#EA580C', // orange
@@ -47,11 +47,21 @@ export const PLAYER_COLORS = [
   '#065F46', // emerald
   '#4338CA', // indigo
   '#B91C1C', // red
+  '#0E7490', // teal
+  '#7C3AED', // violet
+  '#D97706', // amber
+  '#047857', // green-700
+  '#6D28D9', // purple-700
+  '#DC2626', // red-600
+  '#0284C7', // sky-600
+  '#A16207', // yellow-700
+  '#4F46E5', // indigo-600
+  '#9D174D', // pink-800
 ]
 
 // Vivid variants for dark/projection mode — high visibility
 export const PLAYER_COLORS_VIVID = [
-  '#34d399', // bright emerald (leader)
+  '#34d399', // bright emerald
   '#60a5fa', // bright blue
   '#c084fc', // bright purple
   '#fb923c', // bright orange
@@ -61,11 +71,21 @@ export const PLAYER_COLORS_VIVID = [
   '#6ee7b7', // bright emerald-light
   '#818cf8', // bright indigo
   '#f87171', // bright red
+  '#2dd4bf', // bright teal
+  '#a78bfa', // bright violet
+  '#fcd34d', // bright yellow
+  '#4ade80', // bright green
+  '#e879f9', // bright fuchsia
+  '#fb7185', // bright rose
+  '#38bdf8', // bright sky
+  '#facc15', // bright gold
+  '#a5b4fc', // bright periwinkle
+  '#f9a8d4', // bright pink-light
 ]
 
 // Classic Masters palette for dark/projection mode — warm, editorial
 export const PLAYER_COLORS_CLASSIC = [
-  '#FFD700', // gold (leader — iconic Masters gold)
+  '#FFD700', // gold
   '#8DB580', // sage green
   '#D4A574', // warm sand
   '#7BA7C9', // slate blue
@@ -75,4 +95,14 @@ export const PLAYER_COLORS_CLASSIC = [
   '#D4C094', // khaki gold
   '#A0B8C9', // steel blue
   '#C9B8A0', // warm taupe
+  '#9DC4B0', // seafoam
+  '#D4B8D4', // lavender
+  '#C9D4A0', // lime sage
+  '#B0A0C9', // muted violet
+  '#D4C9B0', // parchment
+  '#A0C9B8', // jade mist
+  '#C9A0B8', // mauve
+  '#B8C9A0', // willow
+  '#D4A0A0', // salmon
+  '#A0C4D4', // powder blue
 ]

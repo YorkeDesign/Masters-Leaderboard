@@ -52,38 +52,40 @@ export default function App() {
     status: 'active' as const,
   }
 
-  // Stable color assignment — once a player gets a color index, they keep it
+  // Permanent color assignment — top 20 active players get a color on first load
+  // and keep it for the entire session regardless of position changes
   const colorMapRef = useRef(new Map<string, number>())
-  const nextIndexRef = useRef(0)
 
   const palette = isDark
     ? (lineStyle === 'vivid' ? PLAYER_COLORS_VIVID : PLAYER_COLORS_CLASSIC)
     : PLAYER_COLORS
 
-  const chartEligible = data
-    ? data.entries
-        .filter((e) => {
-          if (e.status !== 'active') return false
-          // Include if they have track data OR have started playing (thru > 0)
-          const hasTrack = Object.keys(e.roundTracks).length > 0
-          const hasStarted = typeof e.thru === 'number' ? e.thru > 0 : e.thru === 'F'
-          return hasTrack || hasStarted
-        })
-        .slice(0, 10)
-    : []
-
-  // Assign stable color indices
-  for (const e of chartEligible) {
-    if (!colorMapRef.current.has(e.playerId)) {
-      colorMapRef.current.set(e.playerId, nextIndexRef.current % palette.length)
-      nextIndexRef.current++
+  // Assign colors to top 20 active players (only new players get new indices)
+  if (data) {
+    const top20 = data.entries.filter((e) => e.status === 'active').slice(0, 20)
+    for (const e of top20) {
+      if (!colorMapRef.current.has(e.playerId)) {
+        // Find next unused color index
+        const usedIndices = new Set(colorMapRef.current.values())
+        let idx = 0
+        while (usedIndices.has(idx) && idx < palette.length) idx++
+        colorMapRef.current.set(e.playerId, idx % palette.length)
+      }
     }
   }
+
+  // Chart shows top 10 active players — include anyone in the top 10 positions
+  // regardless of whether we have track data (fallback uses leaderboard total)
+  const chartEligible = data
+    ? data.entries
+        .filter((e) => e.status === 'active')
+        .slice(0, 10)
+    : []
 
   const chartPlayers: ChartPlayer[] = chartEligible.map((e) => ({
     playerId: e.playerId,
     displayName: e.displayName,
-    color: palette[colorMapRef.current.get(e.playerId)!],
+    color: palette[colorMapRef.current.get(e.playerId) ?? 0],
     isLeader: e.position === 1,
   }))
 
