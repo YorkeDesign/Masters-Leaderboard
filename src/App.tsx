@@ -5,7 +5,7 @@ import { ScoreChart } from './components/ScoreChart'
 import { LeaderboardTable } from './components/LeaderboardTable'
 import { BiggestMovers } from './components/BiggestMovers'
 import { TournamentOffline } from './components/TournamentOffline'
-import { PLAYER_COLORS } from './config/api'
+import { PLAYER_COLORS, PLAYER_COLORS_CLASSIC, PLAYER_COLORS_VIVID } from './config/api'
 import type { ChartPlayer } from './types/masters'
 
 function LoadingSkeleton() {
@@ -53,6 +53,10 @@ export default function App() {
   }
 
   // Compute chart player colors once — shared by chart and leaderboard
+  const palette = isDark
+    ? (lineStyle === 'vivid' ? PLAYER_COLORS_VIVID : PLAYER_COLORS_CLASSIC)
+    : PLAYER_COLORS
+
   const chartPlayers: ChartPlayer[] = data
     ? data.entries
         .filter((e) => e.track && e.status === 'active')
@@ -60,7 +64,7 @@ export default function App() {
         .map((e, i) => ({
           playerId: e.playerId,
           displayName: e.displayName,
-          color: PLAYER_COLORS[i % PLAYER_COLORS.length],
+          color: palette[i % palette.length],
           isLeader: i === 0,
         }))
     : []
