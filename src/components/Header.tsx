@@ -1,6 +1,14 @@
 import { formatTime } from '../utils/format'
 import { USE_MOCK_DATA } from '../config/api'
 
+const BG_PRESETS = [
+  { color: '#030712', label: 'Black' },
+  { color: '#111827', label: 'Dark Gray' },
+  { color: '#052e16', label: 'Dark Green' },
+  { color: '#0c1a3d', label: 'Dark Blue' },
+  { color: '#1c1917', label: 'Warm Black' },
+]
+
 interface HeaderProps {
   tournamentName: string
   currentRound: number
@@ -10,6 +18,8 @@ interface HeaderProps {
   onRefresh: () => void
   isDark: boolean
   onToggleDark: () => void
+  bgColor: string
+  onBgColorChange: (color: string) => void
 }
 
 export function Header({
@@ -21,6 +31,8 @@ export function Header({
   onRefresh,
   isDark,
   onToggleDark,
+  bgColor,
+  onBgColorChange,
 }: HeaderProps) {
   const statusLabel =
     status === 'pre'
@@ -83,6 +95,82 @@ export function Header({
                 </>
               )}
             </button>
+
+            {/* Projection controls — only visible in dark mode */}
+            {isDark && (
+              <div className="flex items-center gap-1.5">
+                {/* Background color presets */}
+                {BG_PRESETS.map((preset) => (
+                  <button
+                    key={preset.color}
+                    onClick={() => onBgColorChange(preset.color)}
+                    title={preset.label}
+                    className={`w-4 h-4 rounded-full border-2 transition-colors ${
+                      bgColor === preset.color ? 'border-masters-gold' : 'border-green-600/40 hover:border-green-400/60'
+                    }`}
+                    style={{ backgroundColor: preset.color }}
+                  />
+                ))}
+                {/* Custom color picker */}
+                <label className="relative cursor-pointer" title="Custom background color">
+                  <input
+                    type="color"
+                    value={bgColor}
+                    onChange={(e) => onBgColorChange(e.target.value)}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  />
+                  <span className="flex items-center justify-center w-4 h-4 rounded-full border-2 border-green-600/40 hover:border-green-400/60 text-[8px] text-green-200" style={{ backgroundColor: bgColor }}>
+                    +
+                  </span>
+                </label>
+
+                <span className="w-px h-4 bg-green-600/40 mx-0.5" />
+
+                {/* Fullscreen */}
+                <button
+                  onClick={() => {
+                    if (document.fullscreenElement) {
+                      document.exitFullscreen()
+                    } else {
+                      document.documentElement.requestFullscreen()
+                    }
+                  }}
+                  title="Toggle fullscreen"
+                  className="flex items-center gap-1 text-[10px] text-green-200 hover:text-white transition-colors px-1.5 py-0.5 rounded border border-green-600/40 hover:border-green-400/60"
+                >
+                  <svg className="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="1,5 1,1 5,1" />
+                    <polyline points="11,1 15,1 15,5" />
+                    <polyline points="15,11 15,15 11,15" />
+                    <polyline points="5,15 1,15 1,11" />
+                  </svg>
+                  Full
+                </button>
+
+                {/* Popup window */}
+                <button
+                  onClick={() => {
+                    const w = Math.round(screen.width * 0.8)
+                    const h = Math.round(screen.height * 0.8)
+                    const left = Math.round((screen.width - w) / 2)
+                    const top = Math.round((screen.height - h) / 2)
+                    window.open(
+                      window.location.href,
+                      '_blank',
+                      `width=${w},height=${h},left=${left},top=${top},menubar=no,toolbar=no,location=no,status=no`
+                    )
+                  }}
+                  title="Open in resizable popup window"
+                  className="flex items-center gap-1 text-[10px] text-green-200 hover:text-white transition-colors px-1.5 py-0.5 rounded border border-green-600/40 hover:border-green-400/60"
+                >
+                  <svg className="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="2" y="2" width="12" height="12" rx="1.5" />
+                    <line x1="2" y1="5" x2="14" y2="5" />
+                  </svg>
+                  Pop
+                </button>
+              </div>
+            )}
 
             {/* Refresh */}
             <button

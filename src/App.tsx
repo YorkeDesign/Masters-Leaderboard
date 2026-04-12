@@ -23,10 +23,18 @@ export default function App() {
     try { return localStorage.getItem('projection-mode') === 'true' } catch { return false }
   })
 
+  const [bgColor, setBgColor] = useState(() => {
+    try { return localStorage.getItem('projection-bg') || '#030712' } catch { return '#030712' }
+  })
+
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark)
     try { localStorage.setItem('projection-mode', String(isDark)) } catch { /* ignore */ }
   }, [isDark])
+
+  useEffect(() => {
+    try { localStorage.setItem('projection-bg', bgColor) } catch { /* ignore */ }
+  }, [bgColor])
 
   const tournament = data?.tournament ?? {
     id: '',
@@ -50,7 +58,10 @@ export default function App() {
     : []
 
   return (
-    <div className="min-h-screen bg-masters-cream dark:bg-gray-950 transition-colors duration-200">
+    <div
+      className="min-h-screen bg-masters-cream transition-colors duration-200"
+      style={isDark ? { backgroundColor: bgColor } : undefined}
+    >
       <Header
         tournamentName={tournament.name}
         currentRound={tournament.currentRound}
@@ -60,6 +71,8 @@ export default function App() {
         onRefresh={refresh}
         isDark={isDark}
         onToggleDark={() => setIsDark((d) => !d)}
+        bgColor={bgColor}
+        onBgColorChange={setBgColor}
       />
 
       <main className="px-4 md:px-6 py-5 space-y-4">

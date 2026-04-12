@@ -9,7 +9,7 @@ import {
   ReferenceLine,
   ResponsiveContainer,
 } from 'recharts'
-import { HOLE_INFO } from '../config/api'
+import { HOLE_INFO, PLAYER_COLORS_DARK } from '../config/api'
 import { formatScore } from '../utils/format'
 import type { LeaderboardEntry, ChartPlayer, ChartDataPoint } from '../types/masters'
 
@@ -334,6 +334,18 @@ export function ScoreChart({ entries, chartPlayers, currentRound, isDark, childr
         <div className="flex-1 min-w-0 px-2 pt-4 pb-2 h-[300px] lg:h-auto">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={points} margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
+              {/* Glow filter for dark mode lines */}
+              {isDark && (
+                <defs>
+                  <filter id="line-glow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="3" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+              )}
               <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
 
               <XAxis
@@ -412,19 +424,27 @@ export function ScoreChart({ entries, chartPlayers, currentRound, isDark, childr
                 cursor={{ stroke: isDark ? '#4ade80' : '#006747', strokeWidth: 1, strokeDasharray: '3 3' }}
               />
 
-              {chartPlayers.map((player) => (
-                <Line
-                  key={player.playerId}
-                  type={curved ? 'monotone' : 'linear'}
-                  dataKey={player.playerId}
-                  stroke={player.color}
-                  strokeWidth={player.isLeader ? 2.5 : 1.5}
-                  dot={false}
-                  activeDot={{ r: 4, strokeWidth: 0 }}
-                  connectNulls={false}
-                  name={player.displayName}
-                />
-              ))}
+              {chartPlayers.map((player, i) => {
+                const darkColor = PLAYER_COLORS_DARK[i % PLAYER_COLORS_DARK.length]
+                const lineColor = isDark ? darkColor : player.color
+                const lineWidth = isDark
+                  ? (player.isLeader ? 3.5 : 2.5)
+                  : (player.isLeader ? 2.5 : 1.5)
+                return (
+                  <Line
+                    key={player.playerId}
+                    type={curved ? 'monotone' : 'linear'}
+                    dataKey={player.playerId}
+                    stroke={lineColor}
+                    strokeWidth={lineWidth}
+                    dot={false}
+                    activeDot={{ r: 5, strokeWidth: 0, fill: lineColor }}
+                    connectNulls={false}
+                    name={player.displayName}
+                    filter={isDark ? 'url(#line-glow)' : undefined}
+                  />
+                )
+              })}
             </LineChart>
           </ResponsiveContainer>
         </div>

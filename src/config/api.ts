@@ -48,3 +48,17 @@ export const PLAYER_COLORS = [
   '#4338CA', // indigo
   '#B91C1C', // red
 ]
+
+// Brighter variants for dark/projection mode
+export const PLAYER_COLORS_DARK = [
+  '#34d399', // bright emerald (leader)
+  '#60a5fa', // bright blue
+  '#c084fc', // bright purple
+  '#fb923c', // bright orange
+  '#22d3ee', // bright cyan
+  '#f472b6', // bright pink
+  '#fbbf24', // bright amber
+  '#6ee7b7', // bright emerald-light
+  '#818cf8', // bright indigo
+  '#f87171', // bright red
+]
