@@ -159,14 +159,14 @@ function transformRealFeed(raw: RealScoresFeed) {
       }
     })
 
-  // Build track data for all completed rounds for top-20 players
+  // Build track data for all rounds with any scores for top-20 players
   // (fetch extra so chart has coverage when positions shift mid-round)
-  const top10 = leaderboard.slice(0, 20)
+  const topPlayers = leaderboard.slice(0, 20)
   const tracks: { player_id: string; round: number; holes: { hole: number; score: number | null; par: number }[] }[] = []
-  for (let r = 1; r <= currentRound; r++) {
+  for (let r = 1; r <= 4; r++) {
     const rParsKey = `round${r}` as keyof typeof data.pars
     const rPars = data.pars[rParsKey]?.length ? data.pars[rParsKey] : data.pars.round1
-    for (const entry of top10) {
+    for (const entry of topPlayers) {
       const player = data.player.find((p) => p.id === entry.player_id)
       if (!player) continue
       const rd = player[`round${r}` as keyof RealPlayer] as RealRound
