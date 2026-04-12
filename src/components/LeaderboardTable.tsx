@@ -46,7 +46,7 @@ export function LeaderboardTable({ entries, chartPlayers }: LeaderboardTableProp
     <div className="h-full flex flex-col">
       <div className="overflow-y-auto flex-1">
         <table className="w-full text-sm">
-          <thead className="sticky top-0 z-10 bg-white dark:bg-gray-900">
+          <thead className="sticky top-0 z-10" style={{ backgroundColor: 'var(--card-bg, white)' }}>
             <tr className="text-[9px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 border-b border-gray-100 dark:border-gray-700">
               <th className="text-left pl-2 pr-0.5 py-1.5 w-5" aria-label="Chart color" />
               <th className="text-left px-0.5 py-1.5 w-8">Pos</th>
@@ -69,7 +69,7 @@ export function LeaderboardTable({ entries, chartPlayers }: LeaderboardTableProp
                       ? 'bg-masters-light-green dark:bg-green-950/50'
                       : isOdd
                       ? 'bg-gray-50/40 dark:bg-gray-800/20'
-                      : 'bg-white dark:bg-gray-900'
+                      : ''
                   }`}
                 >
                   {/* Chart color dot */}

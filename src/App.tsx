@@ -60,7 +60,7 @@ export default function App() {
   return (
     <div
       className="min-h-screen bg-masters-cream transition-colors duration-200"
-      style={isDark ? { backgroundColor: bgColor } : undefined}
+      style={isDark ? { backgroundColor: bgColor, '--card-bg': bgColor } as React.CSSProperties : undefined}
     >
       <Header
         tournamentName={tournament.name}

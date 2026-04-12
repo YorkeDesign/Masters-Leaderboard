@@ -33,9 +33,9 @@
 
 /* Dark / projection mode overrides */
 .dark .card {
-  background: #111827;
+  background: var(--card-bg, #111827);
   box-shadow: none;
-  border: 1px solid #1f2937;
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .dark .score-under {

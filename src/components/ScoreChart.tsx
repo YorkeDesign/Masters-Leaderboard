@@ -279,7 +279,9 @@ export function ScoreChart({ entries, chartPlayers, currentRound, isDark, childr
     : `Round ${view} score to par, hole by hole`
 
   return (
-    <div className="card overflow-hidden flex flex-col lg:aspect-video">
+    <div
+      className="card overflow-hidden flex flex-col lg:aspect-video"
+    >
       {/* Header with view selector */}
       <div className="px-4 pt-4 pb-3 border-b border-gray-100 dark:border-gray-700 shrink-0">
         <div className="flex items-start justify-between gap-3 flex-wrap">
