@@ -43,7 +43,8 @@ function buildRoundPoints(
     const thru = typeof e.thru === 'number' ? e.thru : (e.thru === 'F' ? 18 : 0)
     return Math.max(max, thru)
   }, 0)
-  const maxHoles = Math.max(maxHolesFromTrack, maxHolesFromThru)
+  // Ensure at least 1 hole so all players get a line from their start point
+  const maxHoles = Math.max(maxHolesFromTrack, maxHolesFromThru, 1)
 
   // x=0: each player starts at their tournament total going INTO this round
   const startPoint: ChartDataPoint = { hole: 0, holeName: 'Start' }
