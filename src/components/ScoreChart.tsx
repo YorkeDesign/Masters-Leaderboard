@@ -271,8 +271,13 @@ export function ScoreChart({ entries, chartPlayers, currentRound, isDark, fillHe
     : []
 
   const gridColor = isDark ? '#374151' : '#E5E7EB'
-  const axisColor = isDark ? '#6b7280' : '#9CA3AF'
+  const axisColor = isDark ? 'rgba(255,255,255,0.7)' : '#9CA3AF'
+  const tickFontSize = isDark ? 13 : 11
   const refLineColor = isDark ? '#4ade80' : '#006747'
+
+  // Generate integer ticks for every score value
+  const yTicks: number[] = []
+  for (let v = yMin; v <= yMax; v++) yTicks.push(v)
 
   const subtitle = isTournament
     ? 'Tournament total across all rounds'
@@ -350,7 +355,7 @@ export function ScoreChart({ entries, chartPlayers, currentRound, isDark, fillHe
                   </filter>
                 </defs>
               )}
-              <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+              <CartesianGrid strokeDasharray="4 4" stroke={gridColor} vertical={false} horizontalPoints={undefined} />
 
               <XAxis
                 dataKey="hole"
@@ -358,34 +363,52 @@ export function ScoreChart({ entries, chartPlayers, currentRound, isDark, fillHe
                 domain={[0, isTournament ? Math.max(maxX, 18) : 18]}
                 ticks={xTicks}
                 tickFormatter={isTournament ? tournamentXFormatter : roundXFormatter}
-                tick={{ fontSize: 11, fill: axisColor, fontFamily: 'Inter, system-ui' }}
+                tick={{ fontSize: tickFontSize, fill: axisColor, fontFamily: 'Inter, system-ui', fontWeight: isDark ? 500 : 400 }}
                 tickLine={false}
                 axisLine={{ stroke: gridColor }}
                 label={
                   isTournament
                     ? undefined
-                    : { value: 'Hole', position: 'insideBottom', offset: -2, fontSize: 11, fill: axisColor }
+                    : { value: 'Hole', position: 'insideBottom', offset: -2, fontSize: tickFontSize, fill: axisColor }
                 }
               />
 
+              {/* Left Y-axis */}
               <YAxis
+                yAxisId="left"
+                orientation="left"
                 reversed
                 tickFormatter={yAxisFormatter}
                 domain={[yMin, yMax]}
-                tick={{ fontSize: 11, fill: axisColor, fontFamily: 'Inter, system-ui' }}
+                ticks={yTicks}
+                tick={{ fontSize: tickFontSize, fill: axisColor, fontFamily: 'Inter, system-ui', fontWeight: isDark ? 500 : 400 }}
                 tickLine={false}
                 axisLine={false}
-                width={36}
+                width={40}
+              />
+
+              {/* Right Y-axis (mirror) */}
+              <YAxis
+                yAxisId="right"
+                orientation="right"
+                reversed
+                tickFormatter={yAxisFormatter}
+                domain={[yMin, yMax]}
+                ticks={yTicks}
+                tick={{ fontSize: tickFontSize, fill: axisColor, fontFamily: 'Inter, system-ui', fontWeight: isDark ? 500 : 400 }}
+                tickLine={false}
+                axisLine={false}
+                width={40}
               />
 
               {/* Even-par reference line */}
               <ReferenceLine
+                yAxisId="left"
                 y={0}
                 stroke={refLineColor}
                 strokeDasharray="5 4"
                 strokeWidth={1}
                 strokeOpacity={0.5}
-                label={{ value: 'E', position: 'left', fontSize: 10, fill: refLineColor, opacity: 0.7 }}
               />
 
               {/* Round boundary lines for tournament view */}
@@ -438,6 +461,7 @@ export function ScoreChart({ entries, chartPlayers, currentRound, isDark, fillHe
                 return (
                   <Line
                     key={player.playerId}
+                    yAxisId="left"
                     type={curved ? 'monotone' : 'linear'}
                     dataKey={player.playerId}
                     stroke={lineColor}
