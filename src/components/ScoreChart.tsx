@@ -9,7 +9,7 @@ import {
   ReferenceLine,
   ResponsiveContainer,
 } from 'recharts'
-import { HOLE_INFO, PLAYER_COLORS_DARK } from '../config/api'
+import { HOLE_INFO, PLAYER_COLORS_VIVID, PLAYER_COLORS_CLASSIC } from '../config/api'
 import { formatScore } from '../utils/format'
 import type { LeaderboardEntry, ChartPlayer, ChartDataPoint } from '../types/masters'
 
@@ -19,6 +19,7 @@ interface ScoreChartProps {
   currentRound: number
   isDark: boolean
   fillHeight?: boolean
+  lineStyle?: 'classic' | 'vivid'
   children?: React.ReactNode
 }
 
@@ -198,7 +199,7 @@ function tournamentXFormatter(value: number) {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export function ScoreChart({ entries, chartPlayers, currentRound, isDark, fillHeight, children }: ScoreChartProps) {
+export function ScoreChart({ entries, chartPlayers, currentRound, isDark, fillHeight, lineStyle = 'classic', children }: ScoreChartProps) {
   const playerIds = new Set(chartPlayers.map((p) => p.playerId))
   const chartEntries = entries.filter((e) => playerIds.has(e.playerId))
 
@@ -341,7 +342,7 @@ export function ScoreChart({ entries, chartPlayers, currentRound, isDark, fillHe
               {isDark && (
                 <defs>
                   <filter id="line-glow" x="-20%" y="-20%" width="140%" height="140%">
-                    <feGaussianBlur stdDeviation="3" result="blur" />
+                    <feGaussianBlur stdDeviation={lineStyle === 'vivid' ? 3 : 2} result="blur" />
                     <feMerge>
                       <feMergeNode in="blur" />
                       <feMergeNode in="SourceGraphic" />
@@ -428,7 +429,8 @@ export function ScoreChart({ entries, chartPlayers, currentRound, isDark, fillHe
               />
 
               {chartPlayers.map((player, i) => {
-                const darkColor = PLAYER_COLORS_DARK[i % PLAYER_COLORS_DARK.length]
+                const darkPalette = lineStyle === 'vivid' ? PLAYER_COLORS_VIVID : PLAYER_COLORS_CLASSIC
+                const darkColor = darkPalette[i % darkPalette.length]
                 const lineColor = isDark ? darkColor : player.color
                 const lineWidth = isDark
                   ? (player.isLeader ? 3.5 : 2.5)

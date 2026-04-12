@@ -27,6 +27,9 @@ export default function App() {
     try { return localStorage.getItem('projection-bg') || '#030712' } catch { return '#030712' }
   })
 
+  const [lineStyle, setLineStyle] = useState<'classic' | 'vivid'>(() => {
+    try { return (localStorage.getItem('projection-lines') as 'classic' | 'vivid') || 'classic' } catch { return 'classic' }
+  })
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark)
@@ -37,6 +40,9 @@ export default function App() {
     try { localStorage.setItem('projection-bg', bgColor) } catch { /* ignore */ }
   }, [bgColor])
 
+  useEffect(() => {
+    try { localStorage.setItem('projection-lines', lineStyle) } catch { /* ignore */ }
+  }, [lineStyle])
 
   const tournament = data?.tournament ?? {
     id: '',
@@ -77,6 +83,8 @@ export default function App() {
         onToggleDark={() => setIsDark((d) => !d)}
         bgColor={bgColor}
         onBgColorChange={setBgColor}
+        lineStyle={lineStyle}
+        onLineStyleChange={setLineStyle}
       />
 
       <main className={`px-4 md:px-6 py-5 space-y-4 ${isDark ? 'flex-1 min-h-0 flex flex-col' : ''}`}>
@@ -93,6 +101,7 @@ export default function App() {
               currentRound={tournament.currentRound}
               isDark={isDark}
               fillHeight={isDark}
+              lineStyle={lineStyle}
             >
               <LeaderboardTable entries={data.entries} chartPlayers={chartPlayers} />
             </ScoreChart>

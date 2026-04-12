@@ -20,6 +20,8 @@ interface HeaderProps {
   onToggleDark: () => void
   bgColor: string
   onBgColorChange: (color: string) => void
+  lineStyle: 'classic' | 'vivid'
+  onLineStyleChange: (style: 'classic' | 'vivid') => void
 }
 
 export function Header({
@@ -33,6 +35,8 @@ export function Header({
   onToggleDark,
   bgColor,
   onBgColorChange,
+  lineStyle,
+  onLineStyleChange,
 }: HeaderProps) {
   const statusLabel =
     status === 'pre'
@@ -123,6 +127,21 @@ export function Header({
                     +
                   </span>
                 </label>
+
+                <span className="w-px h-4 bg-green-600/40 mx-0.5" />
+
+                {/* Line style toggle */}
+                <button
+                  onClick={() => onLineStyleChange(lineStyle === 'classic' ? 'vivid' : 'classic')}
+                  title={lineStyle === 'classic' ? 'Switch to vivid lines' : 'Switch to classic lines'}
+                  className={`text-[10px] transition-colors px-1.5 py-0.5 rounded border ${
+                    lineStyle === 'classic'
+                      ? 'text-masters-gold border-masters-gold/60'
+                      : 'text-green-200 hover:text-white border-green-600/40 hover:border-green-400/60'
+                  }`}
+                >
+                  {lineStyle === 'classic' ? 'Classic' : 'Vivid'}
+                </button>
 
                 <span className="w-px h-4 bg-green-600/40 mx-0.5" />
 

@@ -49,8 +49,8 @@ export const PLAYER_COLORS = [
   '#B91C1C', // red
 ]
 
-// Brighter variants for dark/projection mode
-export const PLAYER_COLORS_DARK = [
+// Vivid variants for dark/projection mode — high visibility
+export const PLAYER_COLORS_VIVID = [
   '#34d399', // bright emerald (leader)
   '#60a5fa', // bright blue
   '#c084fc', // bright purple
@@ -61,4 +61,18 @@ export const PLAYER_COLORS_DARK = [
   '#6ee7b7', // bright emerald-light
   '#818cf8', // bright indigo
   '#f87171', // bright red
+]
+
+// Classic Masters palette for dark/projection mode — warm, editorial
+export const PLAYER_COLORS_CLASSIC = [
+  '#FFD700', // gold (leader — iconic Masters gold)
+  '#8DB580', // sage green
+  '#D4A574', // warm sand
+  '#7BA7C9', // slate blue
+  '#C9A0DC', // wisteria
+  '#E8B4B4', // dusty rose
+  '#B8D4A3', // moss
+  '#D4C094', // khaki gold
+  '#A0B8C9', // steel blue
+  '#C9B8A0', // warm taupe
 ]
