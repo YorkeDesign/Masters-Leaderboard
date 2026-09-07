@@ -1,5 +1,7 @@
 # Masters Tournament Live Leaderboard — CLAUDE.md
 
+Harvest approval: gated
+
 ## Project Overview
 
 A mobile-first live dashboard showing hole-by-hole cumulative scoring for the top 10 players at the Masters Tournament. The hero element is a smooth line chart showing score-to-par progression across 18 holes, with a supporting leaderboard table and biggest movers section.
@@ -209,3 +211,7 @@ shared fleet and one wallet across the whole portfolio. Two living docs:
 - Out of scope: **BOM hardware** for hardware-design projects (motors, boards,
   electronics) is project BOM, not fleet. **Fiso-provided** hardware and
   services are excluded entirely.
+
+## Harvest ingest (portfolio standard, 2026-09-07)
+
+`Harvest approval:` at the top of this file governs Harvestry-sourced changes (`gated`: proposals wait for Simon to set `status: approved`; `autonomous`: this project implements them itself, one per run). The daily `daily-harvest-ingest` task runs the global `harvest-ingest` skill here: it works this project's Harvestry queue, records every verdict in the vault and in `docs/harvest/YYYY-MM-DD-harvest.md`, and writes an implementation proposal per adoptable capture into `docs/harvest/proposals/`. `TASKS.md` carries "Harvest proposals awaiting approval: N" and sessions say that number at start. Procedure: `~/.claude/skills/harvest-ingest/SKILL.md`.
