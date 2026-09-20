@@ -39,28 +39,78 @@ signal_interests:
     weight: medium
 
 # ---------------------------------------------------------------------------
-# open_decisions - NOT YET FILLED IN. This is the highest-value field.
+# open_decisions - live questions the OUTSIDE WORLD could help answer.
 # ---------------------------------------------------------------------------
-# An item that informs a live decision scores 8+; nothing else in this file
-# comes close. It is deliberately empty rather than guessed.
-#
-# It was left out because a first pass on another project drafted this field
-# from its README and TASKS.md and got THREE OF FOUR DECISIONS WRONG - the docs
-# lagged reality by hours, which is the normal state during active work, not an
-# aberration. Only a session actually working this project knows what is open.
-#
-# Fill it in at the next real working session (run /write-project-profile), and
-# from then on move it in the SAME COMMIT as the decision. When you CLOSE one,
-# do not delete it: set `status: closed` and add `rests_on` naming the facts the
+# An item that informs one scores 8+; nothing else in this file comes close.
+# Move an entry in the SAME COMMIT as the decision. When you CLOSE one, do not
+# delete it: set `status: closed` and add `rests_on` naming the facts the
 # closure depends on, with numbers. A closure is a claim resting on facts, and
-# facts move.
-#
-# open_decisions:
-#   - id: example
-#     question: Which X should we use?
-#     status: open          # open | imminent | blocked | closing | closed
-#     notes: >
-#       What has been ruled out, on what grounds, and what would reopen it.
+# facts move. Anything only Simon can answer is a task, not a decision.
+open_decisions:
+  - id: feed-durability
+    question: >
+      Are Masters.com's unofficial public JSON feeds durable enough to build on
+      year to year, or does a future edition need an official or licensed data
+      source?
+    status: open
+    notes: >
+      The whole app rests on undocumented endpoints reverse-engineered from the
+      official site (scores.json, track/{playerId}.json, players.json), hardcoded
+      to the 2026 season in three places: MASTERS_YEAR in proxy/index.ts,
+      src/config/api.ts and functions/api/leaderboard.ts. The feeds are live only
+      Thursday to Sunday of Masters week, so the next chance to verify anything
+      is April, and a silent schema or URL change would only surface on the day
+      it matters. Anything that moves this: a public writeup of the 2027 feed
+      shape, a masters.com site rebuild, an official Augusta National API, or
+      another fan project reporting that the pattern broke.
+
+  - id: paid-golf-data-source
+    question: >
+      Is a paid golf data API (DataGolf, SportsDataIO) worth buying for
+      hole-by-hole Masters scoring, or does the free unofficial feed stay good
+      enough?
+    status: open
+    notes: >
+      docs/DATA-PIPELINE-RESEARCH.md evaluated seven sources and picked the free
+      Masters.com feeds: DataGolf and SportsDataIO both carry hole-by-hole data
+      but cost money, ESPN has no public API, and PGA Tour feeds do not cover the
+      Masters. For a personal seasonal dashboard the free source won on price
+      alone, not on quality. This reopens on a free or cheap tier from either
+      paid vendor, a new entrant covering the majors, or the unofficial feed
+      breaking (see feed-durability) and making a paid source the only route.
+
+  - id: edge-caching-strategy
+    question: >
+      Does a per-isolate in-memory cache actually protect the upstream feed on
+      Cloudflare Pages Functions, or is the Cache API or KV required, and what
+      polling rate is safe against unknown rate limits?
+    status: open
+    notes: >
+      Both the Express proxy and functions/api/leaderboard.ts hold a 15s
+      CACHE_TTL_MS Map, but the Pages Function comment already concedes the cache
+      is per isolate instance, so N isolates mean N upstream fetches and the real
+      hit rate is unknown. The frontend polls every 30s. The README calls the
+      whole arrangement conservative and admits rate limits are unknown; nothing
+      has ever been measured under load. Moved by: Cloudflare guidance or pricing
+      on Cache API and KV for this pattern, published observations of
+      masters.com rate limiting, or a measured fan-out figure for Pages
+      Functions isolates.
+
+  - id: chart-renderer-for-overlapping-lines
+    question: >
+      Is Recharts the right renderer for ten overlapping score-to-par lines, or
+      does legibility need a different charting library or hand-rolled SVG?
+    status: open
+    notes: >
+      Recharts was picked for being React-native and lightweight, but the chart
+      is the hero element and a run of commits has been spent fighting it on one
+      problem: tied players drawing on top of each other. "Spread overlapping
+      chart lines so tied players are all visible", "Reduce overlap offset to
+      line-thickness spacing", "Stable player colors and fix missing chart
+      lines", plus repeated colour and axis-rounding fixes. The offsetting is a
+      workaround, not a solution. Moved by: a Recharts release handling
+      coincident series, a library with real line-collision handling, or a
+      published technique for readable many-series sparkline charts.
 
 # Explicit negatives. Scored 0-2 however well they otherwise match.
 not_interested:
