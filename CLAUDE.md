@@ -4,7 +4,7 @@ Harvest approval: gated
 
 ## Project Overview
 
-A mobile-first live dashboard showing hole-by-hole cumulative scoring for the top 10 players at the Masters Tournament. The hero element is a smooth line chart showing score-to-par progression across 18 holes, with a supporting leaderboard table and biggest movers section.
+A mobile-first live dashboard showing hole-by-hole cumulative scoring for the top 10 players at the Masters Tournament. The hero element is a line chart showing score-to-par progression for one round or all 72 holes, with the leaderboard inside the chart card as its legend, a biggest-movers section, and a dark projection mode.
 
 ## Stack
 
@@ -24,7 +24,7 @@ Masters.com feeds (masters.com/en_US/scores/feeds/2026/*)
        │  (server-side fetch — avoids CORS)
        ▼
 Express proxy (proxy/index.ts)
-  - GET /api/leaderboard  → combines scores.json + top-10 track data
+  - GET /api/leaderboard  → combines scores.json + top-20 track data, all rounds (functions/api/leaderboard.ts does the same in production)
   - GET /api/health       → uptime check
   - In-memory cache (15s TTL)
        │

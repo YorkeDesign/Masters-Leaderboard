@@ -1,22 +1,22 @@
 # Masters Tournament Live Leaderboard
 
-A mobile-first live dashboard showing hole-by-hole cumulative scoring for the top 10 players at the Masters Tournament. The hero element is a smooth line chart plotting score-to-par progression across 18 holes, updating every 30 seconds during tournament play.
+A mobile-first live dashboard showing hole-by-hole cumulative scoring for the top 10 players at the Masters Tournament. The hero element is a line chart plotting score-to-par progression for a single round or across all 72 holes, with the leaderboard beside it as the chart's legend, updating every 30 seconds during tournament play. A projection mode turns it into a dark, full-height display for a TV or projector.
 
 ---
 
 ## Screenshot
 
-![Dashboard preview — chart and leaderboard](docs/screenshot.png)
-
-> *Screenshot placeholder — run the app locally to see the live UI.*
+No screenshot is committed yet (`docs/screenshot.png` does not exist). Run the app locally to see the live UI.
 
 ---
 
 ## Features
 
-- **Cumulative score chart** — clean line chart showing each top-10 player's score-to-par journey from hole 1 through 18. The leader's line is bolded; hover/tap any point to see individual scores.
-- **Live leaderboard table** — position, full name, total-to-par, today's round, and holes completed. Color-coded scores (green under, red over).
-- **Highlights panel** — leader spotlight and biggest movers (position changes with arrows).
+- **Cumulative score chart** - each top-10 player's score-to-par journey. A round selector switches between a single round and "All 72 Holes" (offered once more than one round has data); the single-round view shows the tournament total. Linear or curved lines, grid lines at every score value with mirrored integer Y-axis labels, and tied players' lines spread by a line-width so all stay visible. The leader's line is bolded; hover/tap any point to see individual scores.
+- **Stable player colors** - the top 20 active players get a permanent color on first load, so a line keeps its color as positions change. Track data is fetched for the top 20 across all four rounds; players with no hole changes draw flat, and a missing track falls back to the leaderboard total.
+- **Leaderboard as legend** - the leaderboard sits inside the chart card as a sidebar: color dot matching the line, position, player, total-to-par and holes completed (Thru). Color-coded scores (green under, red over).
+- **Highlights panel** - leader card and biggest movers (position changes with arrows). Hidden in projection mode.
+- **Projection mode** - dark theme locked to viewport height, a classic Masters line palette or a vivid one with glow, a background color picker, browser fullscreen, and 16:9 or 4:3 popup windows. Choices persist in `localStorage`.
 - **Auto-refresh** — polls every 30 seconds during active rounds with a subtle pulse indicator.
 - **Demo mode** — realistic mock data included so the app works at any time of year.
 - **Masters aesthetic** — Augusta National green palette, Georgia serif headings, cream background, editorial feel.
@@ -81,6 +81,8 @@ Masters-Leaderboard/
 ├── proxy/                    # Express CORS proxy (Node.js)
 │   ├── index.ts             # Server — fetches & caches Masters.com feeds
 │   └── tsconfig.json
+├── functions/api/leaderboard.ts  # Cloudflare Pages Function (production proxy)
+├── .github/workflows/deploy.yml  # Build + deploy to Cloudflare Pages on push to main
 ├── src/
 │   ├── types/masters.ts     # TypeScript interfaces (raw + normalized)
 │   ├── config/api.ts        # Endpoints, intervals, hole names, colors
@@ -135,7 +137,7 @@ npx wrangler login
 npx wrangler pages deploy dist --project-name=masters-leaderboard
 ```
 
-**Subsequent deploys:**
+**Subsequent deploys:** pushing to `main` runs `.github/workflows/deploy.yml`, which builds and deploys with wrangler. It needs a `CLOUDFLARE_API_TOKEN` repository secret. To deploy by hand instead:
 
 ```bash
 npm run build
